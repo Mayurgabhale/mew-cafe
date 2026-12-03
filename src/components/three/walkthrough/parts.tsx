@@ -26,7 +26,9 @@ function buildMats() {
     beam: new THREE.MeshStandardMaterial({ color: "#6B4A33", map: tex(wood, 2, 0.4), roughness: 0.8 }),
     birch: new THREE.MeshStandardMaterial({ color: "#F0D9B5", map: tex(wood, 0.5, 0.5), roughness: 0.6 }),
     tableTop: new THREE.MeshStandardMaterial({ map: tex(wood, 1, 2), roughness: 0.55 }),
-    floor: new THREE.MeshStandardMaterial({ color: "#D9B58C", map: tex(wood, 3, 6), roughness: 0.7 }),
+    floor: new THREE.MeshStandardMaterial({ color: "#B8AA94", map: tex(stoneTexture(), 3, 4), roughness: 0.8 }),
+    teal: new THREE.MeshStandardMaterial({ color: "#2F6B66", roughness: 0.8 }),
+    checkLinen: new THREE.MeshStandardMaterial({ color: "#FFFDF6", map: tex(linenTexture(), 2, 10), roughness: 0.95 }),
     ceiling: new THREE.MeshStandardMaterial({ color: "#5E4030", map: tex(wood, 3, 4), roughness: 0.9 }),
     brick: new THREE.MeshStandardMaterial({ map: tex(brickTexture(), 4, 1.6), roughness: 0.95 }),
     brickFacade: new THREE.MeshStandardMaterial({ map: tex(brickTexture(), 1.4, 0.6), roughness: 0.95 }),
@@ -133,13 +135,14 @@ export function vine(from: V3, to: V3, count: number, seed: number, spread = 0.1
 }
 
 /** Birch café chair with a green cushion (like the ones in the reference). */
-export function Chair({ p, rotY = 0 }: { p: V3; rotY?: number }) {
+export function Chair({ p, rotY = 0, green = false }: { p: V3; rotY?: number; green?: boolean }) {
   const m = mats();
   return (
     <group position={p} rotation-y={rotY}>
       <Box p={[0, 0.45, 0]} s={[0.44, 0.04, 0.44]} m={m.birch} />
       <Box p={[0, 0.49, 0.01]} s={[0.4, 0.04, 0.38]} m={m.cushion} />
       <Box p={[0, 0.78, -0.2]} s={[0.42, 0.2, 0.035]} m={m.birch} />
+      {green && <Box p={[0, 0.74, -0.175]} s={[0.4, 0.3, 0.04]} m={m.cushion} />}
       {[[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].map(([x, z]) => (
         <Box key={`${x}${z}`} p={[x, 0.22, z]} s={[0.035, 0.45, 0.035]} m={m.birch} />
       ))}

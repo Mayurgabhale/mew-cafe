@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { hasImage } from "@/components/ui/SmartImage";
+import { stockFor } from "@/data/photos";
 
 /**
  * Static hero still for phones, low-power devices and reduced motion.
@@ -11,7 +12,8 @@ import { hasImage } from "@/components/ui/SmartImage";
  * wooden table, linen runner, Edison bulbs, a rattan pendant and the cup.
  */
 export function HeroFallback() {
-  const [photo, setPhoto] = useState(hasImage("/images/hero-still.jpg"));
+  const heroSrc = hasImage("/images/hero-still.jpg") ? "/images/hero-still.jpg" : stockFor("/images/hero-still.jpg");
+  const [photo, setPhoto] = useState(!!heroSrc);
   const bulbs = [
     { x: 90, y: 150, l: 150 }, { x: 250, y: 90, l: 90 }, { x: 430, y: 170, l: 170 },
     { x: 860, y: 120, l: 120 }, { x: 960, y: 200, l: 200 },
@@ -126,12 +128,13 @@ export function HeroFallback() {
           <path d="M660 450c-16-36 20-56 4-96" opacity="0.7" />
         </g>
       </svg>
-      {photo && (
+      {photo && heroSrc && (
         <Image
-          src="/images/hero-still.jpg"
+          src={heroSrc!}
           alt=""
           fill
           priority
+          unoptimized={!!heroSrc?.startsWith("http")}
           sizes="100vw"
           className="object-cover"
           onError={() => setPhoto(false)}

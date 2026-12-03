@@ -11,31 +11,37 @@ import { InteriorRoom } from "./InteriorRoom";
 /*
   The camera path, as scroll progress goes 0 → 1:
     0.00  on the street, looking at the café front
-    0.20  climbing the steps — the doors start to swing open
-    0.40  through the doorway
-    0.55  past the memo pillar
-    0.75  along the long table under the rattan lamps
-    1.00  at the counter, facing the menu board
+    0.25  climbing the steps — the doors swing open
+    0.375 through the doorway
+    0.50  past the memo pillar (on the right)
+    0.625 along the aisle beside the long table (on the left)
+    0.75  toward the counter and menu board
+    0.875 turning around…
+    1.00  the signature view: from the back of the room toward the bright
+          front windows — post + cups left, memo pillar centre, long table
+          right, bulbs and rattan overhead
 */
 const POS: [number, number, number][] = [
   [0, 1.15, 8.2],
-  [0.35, 1.25, 5.2],
+  [0.3, 1.25, 5.2],
   [0, 1.45, 2.6],
-  [0, 1.6, 0.7],
-  [0, 1.6, -1.2],
-  [-0.2, 1.55, -3.3],
-  [0.3, 1.6, -5.8],
-  [0, 1.65, -7.7],
+  [0, 1.6, 0.6],
+  [-0.85, 1.6, -1.1],
+  [-0.95, 1.6, -3.6],
+  [-0.95, 1.6, -6.2],
+  [-0.6, 1.55, -8.7],
+  [-0.3, 1.5, -9.5],
 ];
 const LOOK: [number, number, number][] = [
   [0, 2.2, 0],
   [0, 2.0, 0],
   [0, 1.75, -2],
-  [0, 1.6, -5],
-  [-0.9, 1.45, -4.5],
-  [1.4, 1.5, -6.5],
-  [0.6, 1.8, -10],
-  [0, 2.15, -11],
+  [-0.3, 1.6, -4.5],
+  [0.6, 1.5, -2.8],
+  [-2.6, 1.3, -5.6],
+  [0, 1.9, -11],
+  [3.2, 1.5, -8.4],
+  [-0.1, 1.38, 0],
 ];
 
 const BG = "#E8E2D6";

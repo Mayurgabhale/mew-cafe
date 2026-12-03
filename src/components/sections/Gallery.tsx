@@ -10,15 +10,15 @@ import { SmartImage, type Tone } from "@/components/ui/SmartImage";
  * Captions and alt text are editable starter copy.
  */
 const shots: { file: string; alt: string; caption: string; ratio: string; tone: Tone }[] = [
-  { file: "window-seat.jpg", alt: "A two-seat table by tall mesh-glass windows with plants", caption: "the window seat", ratio: "aspect-[3/4]", tone: "room" },
-  { file: "rattan-lamps.jpg", alt: "Woven rattan pendant lamps glowing over long wooden tables", caption: "rattan & warm light", ratio: "aspect-[4/5]", tone: "latte" },
-  { file: "memo-pillar.jpg", alt: "A wooden pillar covered in colourful handwritten sticky notes", caption: "our memo pillar", ratio: "aspect-square", tone: "citrus" },
-  { file: "cup-shelf.jpg", alt: "A wooden cubby shelf filled with mismatched ceramic cups", caption: "cup library", ratio: "aspect-[4/5]", tone: "stone" },
-  { file: "edison-bulbs.jpg", alt: "Edison bulbs hanging from exposed wooden beams", caption: "beams & bulbs", ratio: "aspect-[3/4]", tone: "sesame" },
-  { file: "linen-table.jpg", alt: "A long wooden table with a linen runner and small vases of yellow flowers", caption: "the long table", ratio: "aspect-square", tone: "cream" },
-  { file: "ivy-entrance.jpg", alt: "The café entrance with stone steps, hanging ivy and potted flowers", caption: "come on in", ratio: "aspect-[4/5]", tone: "matcha" },
-  { file: "neon-sign.jpg", alt: "A soft pink neon sign on a hand-plastered stone wall", caption: "neon & plaster", ratio: "aspect-[3/4]", tone: "berry" },
-  { file: "open-sign.jpg", alt: "A wooden OPEN sign hanging on the door beside a handwritten note", caption: "어서오세요!", ratio: "aspect-[4/5]", tone: "room" },
+  { file: "window-seat.jpg", alt: "Round tables and a potted tree by a sunny window", caption: "the window seat", ratio: "aspect-[3/4]", tone: "room" },
+  { file: "rattan-lamps.jpg", alt: "A warmly lit café with hanging plants and wooden furniture", caption: "plants & warm light", ratio: "aspect-[4/5]", tone: "latte" },
+  { file: "memo-pillar.jpg", alt: "High stools at a window bar surrounded by green plants", caption: "the window bar", ratio: "aspect-square", tone: "citrus" },
+  { file: "cup-shelf.jpg", alt: "A wooden café counter in soft ambient light", caption: "the counter", ratio: "aspect-[4/5]", tone: "stone" },
+  { file: "edison-bulbs.jpg", alt: "A café interior in warm evening light", caption: "evening glow", ratio: "aspect-[3/4]", tone: "sesame" },
+  { file: "linen-table.jpg", alt: "Two lattes and white flowers on a wooden table", caption: "lattes & flowers", ratio: "aspect-square", tone: "cream" },
+  { file: "ivy-entrance.jpg", alt: "A corner with brick walls, wood and lush houseplants", caption: "brick & greenery", ratio: "aspect-[4/5]", tone: "matcha" },
+  { file: "neon-sign.jpg", alt: "A calm café corner with green decor and natural light", caption: "a quiet corner", ratio: "aspect-[3/4]", tone: "berry" },
+  { file: "open-sign.jpg", alt: "Wooden chairs, a large mirror and green plants in a café", caption: "come on in", ratio: "aspect-[4/5]", tone: "room" },
 ];
 
 function Column({ items, y, offset }: { items: typeof shots; y: MotionValue<number>; offset?: string }) {

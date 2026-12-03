@@ -72,7 +72,7 @@ export function Walkthrough() {
   const cueOpacity = useTransform(scrollYProgress, [0, 0.06], [1, 0]);
 
   return (
-    <section ref={ref} className="relative h-[620vh]" aria-label="Step inside MEW CAFÉ">
+    <section ref={ref} className="relative h-[700vh]" aria-label="Step inside MEW CAFÉ">
       <div ref={stage} className="sticky top-0 h-[100svh] w-full overflow-hidden">
         {/* scene */}
         <div className="absolute inset-0">
@@ -115,7 +115,7 @@ export function Walkthrough() {
         </Chapter>
 
         {/* 3 — the memo pillar */}
-        <Chapter progress={scrollYProgress} range={[0.42, 0.62]}>
+        <Chapter progress={scrollYProgress} range={[0.4, 0.56]} align="right">
           <Card eyebrow="Inside · the memo pillar" title="Every note is someone's little pause." korean="메모 한 장 남겨 주세요">
             Pin a wish, a song or a kind word — or leave one on our{" "}
             <a href="#memo" className="link-underline text-espresso">online memo wall</a>.
@@ -123,21 +123,34 @@ export function Walkthrough() {
         </Chapter>
 
         {/* 4 — the long table */}
-        <Chapter progress={scrollYProgress} range={[0.6, 0.82]} align="right">
+        <Chapter progress={scrollYProgress} range={[0.56, 0.7]}>
           <Card eyebrow="Inside · the long table" title="Warm bulbs, rattan lamps, room for friends." korean="천천히 쉬어 가세요">
-            Birch chairs, linen runners, yellow flowers on every table — and nobody hurrying you out.
+            Birch and green chairs, linen runners, yellow flowers on every table — and nobody hurrying you out.
           </Card>
         </Chapter>
 
         {/* 5 — the counter + menu board */}
-        <Chapter progress={scrollYProgress} range={[0.84, 1.1]} align="center">
+        <Chapter progress={scrollYProgress} range={[0.7, 0.85]} align="center">
           <Card eyebrow="At the counter" title="What can we make for you today?" korean="오늘의 메뉴">
             <p>Seoul café classics, ceremonial matcha and Indian favourites — from cutting chai to kimchi vada pav.</p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <MagneticButton href="#menu">See the full menu <Arrow /></MagneticButton>
-              {wa && <MagneticButton href={wa} external variant="outline">Order on WhatsApp</MagneticButton>}
-            </div>
           </Card>
+        </Chapter>
+
+        {/* 6 — turn around: the signature view */}
+        <Chapter progress={scrollYProgress} range={[0.9, 1.2]}>
+          <div className="max-w-md rounded-[4px] bg-ivory/85 p-6 shadow-lift backdrop-blur-md md:p-7">
+            <p className="eyebrow">Welcome to MEW</p>
+            <h2 className="mt-3 font-serif text-4xl font-light leading-tight text-espresso">Stay a while.</h2>
+            <p lang="ko" className="mt-1 font-hand text-2xl text-wood">잠시 쉬어 가세요</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <MagneticButton href="#menu">See the full menu <Arrow /></MagneticButton>
+              {wa ? (
+                <MagneticButton href={wa} external variant="outline">Order on WhatsApp</MagneticButton>
+              ) : (
+                <MagneticButton href="#visit" variant="outline">Find us</MagneticButton>
+              )}
+            </div>
+          </div>
         </Chapter>
 
         {/* scroll cue + progress */}

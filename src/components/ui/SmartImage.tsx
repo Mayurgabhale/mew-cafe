@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import manifest from "@/data/image-manifest.json";
+import { stockFor } from "@/data/photos";
 
 const available = new Set<string>(manifest as string[]);
 /** True when the photo exists in /public (see scripts/scan-images.mjs). */
@@ -66,16 +67,20 @@ interface SmartImageProps {
 
 /** next/image with lazy-loading and an elegant placeholder if the file is missing. */
 export function SmartImage({ src, alt, label, tone = "latte", className, imgClassName, sizes = "100vw", priority }: SmartImageProps) {
-  const [failed, setFailed] = useState(!hasImage(src));
+  // Your own photo first, then a stand-in stock photo, else the placeholder.
+  const resolved = hasImage(src) ? src : stockFor(src);
+  const remote = !!resolved && resolved.startsWith("http");
+  const [failed, setFailed] = useState(!resolved);
   const [loaded, setLoaded] = useState(false);
   return (
     <div className={cn("relative overflow-hidden bg-oat", className)}>
       {(failed || !loaded) && <PhotoPlaceholder label={failed ? label ?? src.split("/").pop() : undefined} tone={tone} />}
       {!failed && (
         <Image
-          src={src}
+          src={resolved!}
           alt={alt}
           fill
+          unoptimized={remote}
           sizes={sizes}
           priority={priority}
           onLoad={() => setLoaded(true)}
