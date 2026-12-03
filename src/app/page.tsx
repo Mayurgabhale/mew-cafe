@@ -10,6 +10,8 @@ import { Visit } from "@/components/sections/Visit";
 import { InstaGrid } from "@/components/sections/InstaGrid";
 import { Marquee } from "@/components/ui/Marquee";
 import { MemoWall } from "@/components/sections/MemoWall";
+import { DrinkBuilder } from "@/components/sections/DrinkBuilder";
+import { LatteArt } from "@/components/sections/LatteArt";
 
 export default function HomePage() {
   return (
@@ -26,8 +28,10 @@ export default function HomePage() {
       <SignatureDrinks />
       <MenuSection />
       <FeaturedDrink />
+      <DrinkBuilder />
       <Gallery />
       <MemoWall />
+      <LatteArt />
       <Story />
       <Visit />
       <InstaGrid />

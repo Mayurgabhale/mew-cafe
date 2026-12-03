@@ -9,6 +9,9 @@
     --espresso: #4a332a;
     --sage: #a5a58d;
     --charcoal: #292622;
+    --font-serif: "Fraunces Variable";
+    --font-sans: "Manrope Variable";
+    --font-hand: "Gaegu";
     color-scheme: light;
   }
 
@@ -184,4 +187,23 @@ html.lenis, html.lenis body { height: auto; }
     scroll-behavior: auto !important;
   }
   .grain { animation: none !important; }
+}
+
+/* ── Day-to-night café ────────────────────────────────────────────────
+   <html data-tod="morning|afternoon|golden|night"> is set by TimeOfDay.
+   Sections take on the mood of the hour; bulbs, rattan and neon marked
+   .tod-glow are lifted back up at night so they appear to switch on.
+   Sections marked data-tod-exempt (the 3D walk-through) light themselves. */
+body { transition: background-color 1.4s ease; }
+main section { transition: filter 1.4s ease; }
+html[data-tod="morning"] main section:not([data-tod-exempt]) { filter: brightness(1.03) saturate(1.05); }
+html[data-tod="golden"] main section:not([data-tod-exempt]) { filter: sepia(0.18) saturate(1.15) brightness(0.97); }
+html[data-tod="golden"] body { background-color: #f1e2cc; }
+html[data-tod="night"] main section:not([data-tod-exempt]) { filter: brightness(0.6) saturate(0.85) sepia(0.14); }
+html[data-tod="night"] body { background-color: #8c8175; }
+html[data-tod="night"] main section:not([data-tod-exempt]) .tod-glow { filter: brightness(1.85) saturate(1.3); }
+.tod-glow { transition: filter 1s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  body, main section, .tod-glow { transition: none; }
 }

@@ -41,7 +41,7 @@ function Bulb({ drop, delay, size = 1 }: { drop: number; delay: number; size?: n
 export function BulbString({ count = 7, className, maxDrop = 120 }: { count?: number; className?: string; maxDrop?: number }) {
   const drops = Array.from({ length: count }, (_, i) => 30 + ((i * 53) % 7) * (maxDrop / 7));
   return (
-    <div aria-hidden className={cn("pointer-events-none flex justify-around", className)}>
+    <div aria-hidden className={cn("tod-glow pointer-events-none flex justify-around", className)}>
       {drops.map((d, i) => (
         <Bulb key={i} drop={d} delay={i * 0.7} size={i % 3 === 0 ? 1.15 : 1} />
       ))}
@@ -52,7 +52,7 @@ export function BulbString({ count = 7, className, maxDrop = 120 }: { count?: nu
 /** Woven rattan dome pendant with warm light spilling below. */
 export function RattanLamp({ className, cord = 80, width = 180 }: { className?: string; cord?: number; width?: number }) {
   return (
-    <div aria-hidden className={cn("pointer-events-none flex origin-top animate-sway-slow flex-col items-center motion-reduce:animate-none", className)}>
+    <div aria-hidden className={cn("tod-glow pointer-events-none flex origin-top animate-sway-slow flex-col items-center motion-reduce:animate-none", className)}>
       <span className="block w-px bg-charcoal/60" style={{ height: cord }} />
       <div className="relative" style={{ width }}>
         <svg viewBox="0 0 200 100" className="relative z-10 w-full">
@@ -126,7 +126,7 @@ export function NeonSign({
   const stroke = tone === "rose" ? "#FFB3CB" : "#FFE3A6";
   return (
     <motion.div
-      className={cn("relative inline-flex flex-col items-center px-8 pb-5 pt-7", className)}
+      className={cn("tod-glow relative inline-flex flex-col items-center px-8 pb-5 pt-7", className)}
       initial={reduce ? false : { opacity: 0.15 }}
       whileInView={reduce ? undefined : { opacity: [0.15, 1, 0.3, 1, 0.6, 1] }}
       viewport={{ once: true }}

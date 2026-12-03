@@ -1,10 +1,26 @@
 "use client";
 
 import * as THREE from "three";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard } from "@react-three/drei";
 import { glowTexture, linenTexture, plasterTexture, rattanTexture, woodTexture } from "./textures";
+import { loadModel, type ModelId } from "./walkthrough/realism";
+
+/** Loads a real scanned model; null until it arrives (or forever if blocked). */
+export function useRealModel(id: ModelId) {
+  const [obj, setObj] = useState<THREE.Object3D | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadModel(id)
+      .then((g) => alive && setObj(g.clone(true)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  return obj;
+}
 
 /* Cozy-café set pieces, all procedural: wooden table + linen runner, plaster
    wall, Edison bulbs, a rattan pendant, a bud vase of yellow flowers and a
@@ -181,6 +197,19 @@ export function BudVase({ position }: { position: [number, number, number] }) {
 
 /** Terracotta pot with broad tropical leaves. */
 export function PottedPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  // Prefer a real scanned houseplant; fall back to the drawn one below.
+  const id: ModelId = Math.abs(Math.round(position[0] * 7 + position[2] * 13)) % 2 === 0 ? "potted_plant_01" : "potted_plant_04";
+  const real = useRealModel(id);
+  if (real)
+    return (
+      <group position={position} rotation-y={position[0] * 1.7} scale={0.9 * scale}>
+        <primitive object={real} />
+      </group>
+    );
+  return <DrawnPlant position={position} scale={scale} />;
+}
+
+function DrawnPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   const leaves = useMemo(
     () =>
       Array.from({ length: 9 }, (_, i) => {

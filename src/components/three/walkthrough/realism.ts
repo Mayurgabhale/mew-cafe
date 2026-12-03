@@ -1,0 +1,180 @@
+import * as THREE from "three";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
+import { mats } from "./parts";
+
+/*
+  Photoreal upgrade, loaded progressively from Poly Haven (CC0 — free for
+  any use, no credit required: https://polyhaven.com/license).
+
+  The café renders immediately with the lightweight procedural materials;
+  these scanned PBR textures (colour + normal + roughness), real 3D plant
+  models and a sky HDRI then stream in and replace them in place.
+  If the network blocks dl.polyhaven.org, nothing breaks — the procedural
+  look simply stays.
+*/
+
+const PH = "https://dl.polyhaven.org/file/ph-assets";
+
+// ── PBR textures ────────────────────────────────────────────────────────────
+
+type MatKey = keyof ReturnType<typeof mats>;
+
+interface TexSet {
+  id: string;
+  /** shared materials that use this texture, with tint + tiling */
+  targets: { key: MatKey; color?: string; repeat: [number, number]; normalScale?: number }[];
+}
+
+const SETS: TexSet[] = [
+  {
+    id: "red_brick_03",
+    targets: [
+      { key: "brick", repeat: [3, 1.2] },
+      { key: "brickFacade", repeat: [1.6, 0.45] },
+    ],
+  },
+  { id: "concrete_floor_02", targets: [{ key: "floor", repeat: [3, 4], color: "#e8e0d4" }] },
+  {
+    id: "painted_plaster_wall",
+    targets: [
+      { key: "plaster", repeat: [3, 1], color: "#efe6d8" },
+    ],
+  },
+  {
+    id: "wood_table_001",
+    targets: [
+      { key: "tableTop", repeat: [1, 2] },
+      { key: "darkWood", repeat: [1, 1], color: "#8a6a52" },
+      { key: "beam", repeat: [3, 0.5], color: "#7c5c45" },
+      { key: "ceiling", repeat: [3, 4], color: "#6a4e3c" },
+      { key: "birch", repeat: [0.6, 0.6], color: "#f5e6cf" },
+      { key: "boards", repeat: [4, 1], color: "#8f6a4e" },
+    ],
+  },
+  { id: "large_sandstone_blocks_01", targets: [{ key: "stone", repeat: [2, 0.6], color: "#efe8de" }] },
+  { id: "square_pavers", targets: [{ key: "street", repeat: [14, 7], color: "#ded8cf" }] },
+];
+
+const texLoader = new THREE.TextureLoader();
+texLoader.setCrossOrigin("anonymous");
+
+function loadTex(url: string) {
+  return new Promise<THREE.Texture>((resolve, reject) => texLoader.load(url, resolve, undefined, reject));
+}
+
+let texturesStarted = false;
+
+/** Streams the scanned textures in and patches the shared materials. */
+export function upgradeTextures(maxAnisotropy = 8) {
+  if (texturesStarted) return;
+  texturesStarted = true;
+  const m = mats();
+  SETS.forEach(async (set) => {
+    const base = `${PH}/Textures/jpg/1k/${set.id}/${set.id}`;
+    try {
+      const [diff, nor, rough] = await Promise.all([
+        loadTex(`${base}_diff_1k.jpg`),
+        loadTex(`${base}_nor_gl_1k.jpg`),
+        loadTex(`${base}_rough_1k.jpg`),
+      ]);
+      diff.colorSpace = THREE.SRGBColorSpace;
+      set.targets.forEach((t) => {
+        const mat = m[t.key] as THREE.MeshStandardMaterial;
+        const prep = (src: THREE.Texture) => {
+          const tx = src.clone();
+          tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+          tx.repeat.set(...t.repeat);
+          tx.anisotropy = maxAnisotropy;
+          tx.needsUpdate = true;
+          return tx;
+        };
+        mat.map = prep(diff);
+        mat.normalMap = prep(nor);
+        mat.normalScale = new THREE.Vector2(t.normalScale ?? 1, t.normalScale ?? 1);
+        mat.roughnessMap = prep(rough);
+        mat.roughness = 1;
+        mat.color.set(t.color ?? "#ffffff");
+        mat.needsUpdate = true;
+      });
+    } catch {
+      /* blocked or offline — keep the procedural material */
+    }
+  });
+}
+
+// ── Real 3D models ──────────────────────────────────────────────────────────
+
+/** Poly Haven model ids → folder that holds the shared .bin (it varies). */
+export const MODELS = {
+  potted_plant_01: "8k",
+  potted_plant_04: "8k",
+} as const;
+export type ModelId = keyof typeof MODELS;
+
+const modelCache = new Map<ModelId, Promise<THREE.Group>>();
+
+export function loadModel(id: ModelId): Promise<THREE.Group> {
+  if (modelCache.has(id)) return modelCache.get(id)!;
+  const manager = new THREE.LoadingManager();
+  // The 1k glTF references "<id>.bin" and "textures/<file>" relatively, but
+  // Poly Haven hosts them in other folders — redirect each request.
+  manager.setURLModifier((url) => {
+    const file = url.split("/").pop() ?? url;
+    if (file.endsWith(".bin")) return `${PH}/Models/gltf/${MODELS[id]}/${id}/${file}`;
+    if (/\.(jpe?g|png)$/i.test(file)) return `${PH}/Models/jpg/1k/${id}/${file}`;
+    return url;
+  });
+  const loader = new GLTFLoader(manager);
+  loader.setCrossOrigin("anonymous");
+  const p = new Promise<THREE.Group>((resolve, reject) => {
+    loader.load(
+      `${PH}/Models/gltf/1k/${id}/${id}_1k.gltf`,
+      (gltf: GLTF) => {
+        const root = gltf.scene;
+        // normalise: base at y = 0, centred, unit height
+        const box = new THREE.Box3().setFromObject(root);
+        const size = box.getSize(new THREE.Vector3());
+        const centre = box.getCenter(new THREE.Vector3());
+        root.position.set(-centre.x, -box.min.y, -centre.z);
+        const wrap = new THREE.Group();
+        wrap.add(root);
+        wrap.scale.setScalar(1 / Math.max(0.001, size.y));
+        wrap.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+          }
+        });
+        resolve(wrap);
+      },
+      undefined,
+      reject,
+    );
+  });
+  modelCache.set(id, p);
+  p.catch(() => modelCache.delete(id));
+  return p;
+}
+
+// ── Sky HDRI for realistic reflections + ambient light ─────────────────────
+
+let hdriPromise: Promise<THREE.Texture> | null = null;
+export function loadSkyHDRI(): Promise<THREE.Texture> {
+  if (!hdriPromise) {
+    hdriPromise = new Promise((resolve, reject) => {
+      new RGBELoader().setCrossOrigin("anonymous").load(
+        `${PH}/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr`,
+        (t) => {
+          t.mapping = THREE.EquirectangularReflectionMapping;
+          resolve(t);
+        },
+        undefined,
+        reject,
+      );
+    });
+    hdriPromise.catch(() => (hdriPromise = null));
+  }
+  return hdriPromise;
+}

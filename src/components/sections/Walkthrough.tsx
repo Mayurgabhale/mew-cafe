@@ -9,6 +9,7 @@ import { MagneticButton, Arrow } from "@/components/ui/MagneticButton";
 import { NeonSign } from "@/components/decor/Decor";
 import { whatsappLink } from "@/lib/utils";
 import { HeroFallback } from "./HeroFallback";
+import { useTimeOfDay } from "@/components/providers/TimeOfDay";
 
 const WalkthroughScene = dynamic(() => import("@/components/three/walkthrough/WalkthroughScene"), {
   ssr: false,
@@ -66,13 +67,14 @@ export function Walkthrough() {
   const inView = useInView(stage);
   const [ready, setReady] = useState(false);
   const wa = whatsappLink();
+  const { phase } = useTimeOfDay();
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const bar = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   const cueOpacity = useTransform(scrollYProgress, [0, 0.06], [1, 0]);
 
   return (
-    <section ref={ref} className="relative h-[700vh]" aria-label="Step inside MEW CAFÉ">
+    <section ref={ref} data-tod-exempt className="relative h-[700vh]" aria-label="Step inside MEW CAFÉ">
       <div ref={stage} className="sticky top-0 h-[100svh] w-full overflow-hidden">
         {/* scene */}
         <div className="absolute inset-0">
@@ -84,7 +86,7 @@ export function Walkthrough() {
               animate={{ opacity: ready ? 1 : 0 }}
               transition={{ duration: 1.4, ease }}
             >
-              <WalkthroughScene scroll={scrollYProgress} active={inView} onReady={() => setReady(true)} />
+              <WalkthroughScene scroll={scrollYProgress} active={inView} phase={phase} onReady={() => setReady(true)} />
             </motion.div>
           )}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-charcoal/35 to-transparent" />

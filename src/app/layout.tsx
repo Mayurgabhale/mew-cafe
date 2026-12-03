@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope, Gaegu } from "next/font/google";
+// Fonts are self-hosted from npm (no Google Fonts request at runtime or build).
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fraunces/wght-italic.css";
+import "@fontsource-variable/manrope";
+import "@fontsource/gaegu/400.css";
+import "@fontsource/gaegu/700.css";
 import "./globals.css";
 import { site } from "@/config/site";
 import { Providers } from "@/components/providers/Providers";
@@ -8,28 +13,9 @@ import { Footer } from "@/components/layout/Footer";
 import { Loader } from "@/components/ui/Loader";
 import { Cursor } from "@/components/ui/Cursor";
 import { JsonLd } from "@/components/seo/JsonLd";
-
-const serif = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-serif",
-  axes: ["opsz", "SOFT"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const sans = Manrope({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-// Korean handwriting face — for chalk notes, sticky notes and shop signs.
-const hand = Gaegu({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-hand",
-  display: "swap",
-});
+import { PullCord } from "@/components/ui/PullCord";
+import { AmbientSound } from "@/components/ui/AmbientSound";
+import { CafeCat } from "@/components/ui/CafeCat";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -77,7 +63,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${serif.variable} ${sans.variable} ${hand.variable}`}>
+    <html lang="en-IN">
       <body className="min-h-screen overflow-x-hidden">
         <a
           href="#main"
@@ -89,9 +75,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <Loader />
           <Navbar />
+          <PullCord />
           <main id="main">{children}</main>
           <Footer />
           <Cursor />
+          <CafeCat />
+          <AmbientSound />
         </Providers>
         <div aria-hidden className="grain animate-grain" />
       </body>

@@ -1,9 +1,12 @@
 "use client";
 
 import * as THREE from "three";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
+import { Environment, Lightformer, PerformanceMonitor, Sky, SoftShadows, Stars } from "@react-three/drei";
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+import { loadSkyHDRI, upgradeTextures } from "./realism";
 import type { MotionValue } from "framer-motion";
 import { Exterior } from "./Exterior";
 import { InteriorRoom } from "./InteriorRoom";
@@ -74,23 +77,83 @@ function Rig({ scroll, smoothed }: { scroll: MotionValue<number>; smoothed: Reac
   return null;
 }
 
-/** Warm the sky slightly as we go inside (the street gets dimmer behind us). */
-function Atmosphere({ smoothed }: { smoothed: React.MutableRefObject<number> }) {
-  const { scene } = useThree();
+type Phase = "morning" | "afternoon" | "golden" | "night";
+
+// Sky colour outside/inside, sun strength + colour, and extra warm interior light per phase.
+const LOOKS: Record<Phase, { out: string; inn: string; sun: number; sunColor: string; hemi: number; warm: number; exposure: number; env: number }> = {
+  morning: { out: "#E2E6E5", inn: "#DCCDB6", sun: 2.8, sunColor: "#FFF4E4", hemi: 0.55, warm: 0, exposure: 1.1, env: 0.9 },
+  afternoon: { out: "#DCE2E4", inn: "#D9C7AE", sun: 2.6, sunColor: "#FFF0DA", hemi: 0.5, warm: 0, exposure: 1.08, env: 0.85 },
+  golden: { out: "#E7C79F", inn: "#D2B48E", sun: 2.3, sunColor: "#FFB870", hemi: 0.4, warm: 4, exposure: 1.05, env: 0.55 },
+  night: { out: "#141A28", inn: "#2B2119", sun: 0.25, sunColor: "#9FB4FF", hemi: 0.14, warm: 14, exposure: 1.15, env: 0.08 },
+};
+
+// Sun direction in the physical sky for each phase (matches the light direction).
+const SUN: Record<Phase, [number, number, number]> = {
+  morning: [-60, 18, 60],
+  afternoon: [-40, 55, 60],
+  golden: [-70, 5, 50],
+  night: [0, -40, 10],
+};
+
+/** Sky, sun and room light follow the café's time of day (and warm up as we go inside). */
+function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<number>; phase: Phase }) {
+  const { scene, gl } = useThree();
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
-  const outside = useMemo(() => new THREE.Color(BG), []);
-  const inside = useMemo(() => new THREE.Color("#D9C7AE"), []);
-  useFrame(() => {
-    const k = THREE.MathUtils.smoothstep(smoothed.current, 0.3, 0.5);
-    if (scene.background instanceof THREE.Color) scene.background.copy(outside).lerp(inside, k);
-    if (sun.current) sun.current.intensity = THREE.MathUtils.lerp(2.6, 1.2, k);
-    if (hemi.current) hemi.current.intensity = THREE.MathUtils.lerp(0.75, 0.45, k);
+  const warmA = useRef<THREE.PointLight>(null);
+  const warmB = useRef<THREE.PointLight>(null);
+  const tmpOut = useMemo(() => new THREE.Color(), []);
+  const tmpIn = useMemo(() => new THREE.Color(), []);
+  const curOut = useMemo(() => new THREE.Color(LOOKS.afternoon.out), []);
+  const curIn = useMemo(() => new THREE.Color(LOOKS.afternoon.inn), []);
+  const curSun = useMemo(() => new THREE.Color(LOOKS.afternoon.sunColor), []);
+  const tmpSun = useMemo(() => new THREE.Color(), []);
+  const level = useRef({ sun: 2.6, hemi: 0.75, warm: 0, exposure: 1.08, env: 0.85 });
+
+  useFrame((_, dt) => {
+    const L = LOOKS[phase];
+    const a = 1 - Math.exp(-1.6 * Math.min(dt, 0.05)); // ~1.5 s fade between moods
+    curOut.lerp(tmpOut.set(L.out), a);
+    curIn.lerp(tmpIn.set(L.inn), a);
+    curSun.lerp(tmpSun.set(L.sunColor), a);
+    const lv = level.current;
+    lv.sun += (L.sun - lv.sun) * a;
+    lv.hemi += (L.hemi - lv.hemi) * a;
+    lv.warm += (L.warm - lv.warm) * a;
+    lv.exposure += (L.exposure - lv.exposure) * a;
+    lv.env += (L.env - lv.env) * a;
+    scene.environmentIntensity = lv.env;
+
+    const k = THREE.MathUtils.smoothstep(smoothed.current, 0.3, 0.5); // 0 outside → 1 inside
+    if (scene.background instanceof THREE.Color) scene.background.copy(curOut).lerp(curIn, k);
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(curOut);
+    if (sun.current) {
+      sun.current.intensity = lv.sun * (1 - k * 0.5);
+      sun.current.color.copy(curSun);
+    }
+    if (hemi.current) hemi.current.intensity = lv.hemi * (1 - k * 0.3);
+    if (warmA.current) warmA.current.intensity = lv.warm;
+    if (warmB.current) warmB.current.intensity = lv.warm;
+    gl.toneMappingExposure = lv.exposure;
   });
+
   return (
     <>
+      {/* physically based sky (no download) + stars after dark */}
+      <Sky
+        distance={70}
+        sunPosition={SUN[phase]}
+        turbidity={phase === "golden" ? 9 : 5}
+        rayleigh={phase === "golden" ? 2.6 : phase === "night" ? 0.4 : 1.1}
+        mieCoefficient={0.006}
+        mieDirectionalG={0.86}
+      />
+      {phase === "night" && <Stars radius={60} depth={8} count={2500} factor={2.2} saturation={0} fade speed={0.4} />}
       <hemisphereLight ref={hemi} args={["#FFF4E6", "#8B6A4A", 0.75]} />
       <ambientLight intensity={0.18} color="#FFE6C7" />
+      {/* extra bulb warmth for golden hour / night */}
+      <pointLight ref={warmA} position={[0, 2.6, -3]} color="#FFB868" intensity={0} distance={10} decay={2} />
+      <pointLight ref={warmB} position={[0, 2.6, -7.5]} color="#FFB868" intensity={0} distance={10} decay={2} />
       <directionalLight
         ref={sun}
         position={[-6, 9, 9]}
@@ -111,13 +174,52 @@ function Atmosphere({ smoothed }: { smoothed: React.MutableRefObject<number> }) 
   );
 }
 
+/** Streams the scanned textures + sky HDRI in after the first frame. */
+function Realism() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      upgradeTextures(gl.capabilities.getMaxAnisotropy());
+      loadSkyHDRI()
+        .then((t) => {
+          scene.environment = t;
+        })
+        .catch(() => {});
+    }, 400);
+    return () => clearTimeout(id);
+  }, [gl, scene]);
+  return null;
+}
+
+/** Camera-like finish: ambient occlusion, glowing bulbs/neon, vignette, filmic tone. */
+function Effects() {
+  const { gl } = useThree();
+  useEffect(() => {
+    const prev = gl.toneMapping;
+    gl.toneMapping = THREE.NoToneMapping; // the ToneMapping effect below takes over
+    return () => {
+      gl.toneMapping = prev;
+    };
+  }, [gl]);
+  return (
+    <EffectComposer multisampling={4} enableNormalPass={false}>
+      <N8AO aoRadius={0.55} intensity={2.4} distanceFalloff={0.6} halfRes quality="performance" />
+      <Bloom mipmapBlur intensity={0.75} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
+      <Vignette offset={0.28} darkness={0.5} />
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+    </EffectComposer>
+  );
+}
+
 export default function WalkthroughScene({
   scroll,
   active = true,
+  phase = "afternoon",
   onReady,
-}: { scroll: MotionValue<number>; active?: boolean; onReady?: () => void }) {
+}: { scroll: MotionValue<number>; active?: boolean; phase?: Phase; onReady?: () => void }) {
   const smoothed = useRef(0);
   const [dpr, setDpr] = useState(1.5);
+  const [hq, setHq] = useState(true); // effects switch off automatically on slow GPUs
 
   return (
     <Canvas
@@ -135,8 +237,15 @@ export default function WalkthroughScene({
       }}
       aria-hidden
     >
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} />
-      <Atmosphere smoothed={smoothed} />
+      <PerformanceMonitor
+        onDecline={() => setDpr(1)}
+        onIncline={() => setDpr(1.5)}
+        flipflops={3}
+        onFallback={() => setHq(false)}
+      />
+      <SoftShadows size={14} samples={10} focus={0.5} />
+      <Realism />
+      <Atmosphere smoothed={smoothed} phase={phase} />
       <Suspense fallback={null}>
         <Environment resolution={128} frames={1}>
           <Lightformer form="rect" intensity={2} color="#FFF1DE" position={[-5, 4, 5]} scale={[6, 4, 1]} />
@@ -149,6 +258,7 @@ export default function WalkthroughScene({
       <InteriorRoom />
 
       <Rig scroll={scroll} smoothed={smoothed} />
+      {hq && <Effects />}
     </Canvas>
   );
 }
