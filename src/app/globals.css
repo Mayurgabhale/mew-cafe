@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --ivory: #f5f0e8;
+    --oat: #e6d9c8;
+    --espresso: #4a332a;
+    --sage: #a5a58d;
+    --charcoal: #292622;
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-ivory font-sans text-charcoal;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-serif font-light;
+    font-variation-settings: "opsz" 144, "SOFT" 50;
+  }
+
+  ::selection {
+    background: var(--espresso);
+    color: var(--ivory);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--espresso);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  /* Hide the native cursor only when our custom cursor is active (desktop). */
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-sans text-eyebrow font-medium uppercase text-espresso/80;
+  }
+
+  /* Animated underline link */
+  .link-underline {
+    position: relative;
+    display: inline-block;
+  }
+  .link-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    height: 1px;
+    width: 100%;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after,
+  .link-underline[aria-current="page"]::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .hairline {
+    @apply border-espresso/15;
+  }
+
+  /* Editable placeholder marker — intentionally visible but quiet. */
+  .placeholder-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-dashed border-sage-ink/50 px-2.5 py-0.5 font-sans text-[0.7rem] uppercase tracking-[0.14em] text-sage-ink;
+  }
+}
+
+@layer components {
+  /* ── Cozy-interior surfaces ─────────────────────────────────────────── */
+
+  /* Warm exposed-timber plank */
+  .surface-wood {
+    background-color: #8b5e3c;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(58, 36, 20, 0.0) 0 22px, rgba(58, 36, 20, 0.08) 22px 23px, rgba(255, 220, 170, 0.05) 23px 60px),
+      repeating-linear-gradient(0deg, rgba(255, 230, 190, 0.06) 0 3px, transparent 3px 9px),
+      linear-gradient(180deg, #9a6a45, #7a5133);
+  }
+
+  /* Old red brick wall (as in the café's back corner) */
+  .surface-brick {
+    background-color: #a8604f;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='56'%3E%3Cg fill='none' stroke='%23EADBC8' stroke-width='3'%3E%3Cpath d='M0 1.5H72M0 29.5H72M1.5 0V28M37.5 28V56'/%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(130% 120% at 25% 15%, #c48a76 0%, #a35e4c 55%, #864a3c 100%);
+    background-size: 72px 56px, 100% 100%;
+  }
+
+  /* Hand-plastered stone wall with a diamond trowel pattern */
+  .surface-plaster {
+    background-color: #e9dfd1;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(74, 51, 42, 0.05) 0 1px, transparent 1px 46px),
+      repeating-linear-gradient(-45deg, rgba(74, 51, 42, 0.05) 0 1px, transparent 1px 46px),
+      radial-gradient(140% 100% at 20% 0%, #f2eadf 0%, #e3d6c4 100%);
+  }
+
+  /* Linen table runner */
+  .surface-linen {
+    background-color: #f7f2ea;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(74, 51, 42, 0.035) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(74, 51, 42, 0.03) 0 1px, transparent 1px 5px);
+  }
+
+  /* Neon tube text: a hot core, a coloured halo and a soft room spill. */
+  .neon-rose {
+    color: #fff1f5;
+    text-shadow:
+      0 0 2px #fff,
+      0 0 6px #ff9fbf,
+      0 0 14px #ff7fa8,
+      0 0 28px rgba(255, 127, 168, 0.7),
+      0 0 60px rgba(255, 127, 168, 0.35);
+  }
+  .neon-honey {
+    color: #fff8e6;
+    text-shadow:
+      0 0 2px #fff,
+      0 0 6px #ffe3a6,
+      0 0 14px #f2b866,
+      0 0 30px rgba(242, 184, 102, 0.65),
+      0 0 60px rgba(242, 184, 102, 0.3);
+  }
+  .neon-stroke-rose { filter: drop-shadow(0 0 3px #ff9fbf) drop-shadow(0 0 10px rgba(255, 127, 168, 0.7)); }
+  .neon-stroke-honey { filter: drop-shadow(0 0 3px #ffe3a6) drop-shadow(0 0 10px rgba(242, 184, 102, 0.7)); }
+
+  /* Edison bulb warm bloom */
+  .bulb-glow {
+    background: radial-gradient(circle, rgba(255, 215, 154, 0.55) 0%, rgba(255, 200, 120, 0.18) 35%, transparent 70%);
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+}
+
+/* Film grain overlay — fixed, GPU-cheap, non-interactive. */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  width: 200%;
+  height: 200%;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.29 0 0 0 0 0.2 0 0 0 0 0.16 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .grain { animation: none !important; }
+}
