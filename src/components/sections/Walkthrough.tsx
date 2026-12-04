@@ -24,7 +24,8 @@ function Chapter({
   range,
   children,
   align = "left",
-}: { progress: MotionValue<number>; range: [number, number]; children: ReactNode; align?: "left" | "center" | "right" }) {
+  placement = "bottom",
+}: { progress: MotionValue<number>; range: [number, number]; children: ReactNode; align?: "left" | "center" | "right"; placement?: "top" | "bottom" }) {
   const [a, b] = range;
   const fadeIn = a + (b - a) * 0.2;
   const fadeOut = a + (b - a) * 0.8;
@@ -35,7 +36,8 @@ function Chapter({
     <motion.div
       style={{ opacity, y, pointerEvents }}
       className={
-        "absolute inset-x-0 bottom-16 px-6 md:bottom-24 md:px-16 " +
+        "absolute inset-x-0 px-6 md:px-16 " +
+        (placement === "top" ? "top-36 md:top-40 " : "bottom-16 md:bottom-24 ") +
         (align === "center" ? "text-center" : align === "right" ? "flex justify-end text-right" : "")
       }
     >
@@ -93,14 +95,14 @@ export function Walkthrough() {
         </div>
 
         {/* 1 — on the street */}
-        <Chapter progress={scrollYProgress} range={[-0.1, 0.17]}>
-          <div className="rounded-[4px] bg-ivory/85 p-7 shadow-lift backdrop-blur-md md:p-10">
+        <Chapter progress={scrollYProgress} range={[-0.1, 0.17]} placement="top">
+          <div className="inline-block max-w-md rounded-[4px] bg-ivory/80 px-6 py-5 shadow-soft backdrop-blur-md md:px-7 md:py-6">
             <p className="eyebrow">Korean-inspired café · {site.address.city}</p>
-            <h1 className="mt-4 font-serif text-[clamp(3.2rem,8vw,6.5rem)] font-light leading-[0.9] tracking-[-0.03em] text-espresso">
+            <h1 className="mt-3 font-serif text-[clamp(2.4rem,4.6vw,4rem)] font-light leading-[0.95] tracking-[-0.03em] text-espresso">
               MEW <span className="italic">CAFÉ</span>
             </h1>
-            <p className="mt-5 font-serif text-2xl font-light text-espresso">{site.tagline}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className="mt-2 font-serif text-xl font-light text-espresso">{site.tagline}</p>
+            <div className="mt-5 flex flex-wrap gap-3">
               <MagneticButton href="#menu">Explore Menu <Arrow /></MagneticButton>
               <MagneticButton href="#visit" variant="outline">Find Us</MagneticButton>
             </div>

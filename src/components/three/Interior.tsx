@@ -198,11 +198,18 @@ export function BudVase({ position }: { position: [number, number, number] }) {
 /** Terracotta pot with broad tropical leaves. */
 export function PottedPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   // Prefer a real scanned houseplant; fall back to the drawn one below.
-  const id: ModelId = Math.abs(Math.round(position[0] * 7 + position[2] * 13)) % 2 === 0 ? "potted_plant_01" : "potted_plant_04";
-  const real = useRealModel(id);
+  const pool: { id: ModelId; h: number }[] = [
+    { id: "potted_plant_01", h: 0.9 },
+    { id: "pachira_aquatica_01", h: 1.25 },
+    { id: "potted_plant_04", h: 0.9 },
+    { id: "calathea_orbifolia_01", h: 0.75 },
+    { id: "anthurium_botany_01", h: 0.8 },
+  ];
+  const pick = pool[Math.abs(Math.round(position[0] * 7 + position[2] * 13)) % pool.length];
+  const real = useRealModel(pick.id);
   if (real)
     return (
-      <group position={position} rotation-y={position[0] * 1.7} scale={0.9 * scale}>
+      <group position={position} rotation-y={position[0] * 1.7} scale={pick.h * scale}>
         <primitive object={real} />
       </group>
     );

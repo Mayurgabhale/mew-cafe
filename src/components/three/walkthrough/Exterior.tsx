@@ -4,8 +4,9 @@ import * as THREE from "three";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Box, Dots, Leaves, mats, vine, type LeafT } from "./parts";
-import { neonSignTexture, openSignTexture, rand } from "./walkTextures";
-import { PottedPlant } from "../Interior";
+import { neonSignTexture, openSignTexture, rand, wisteriaTexture } from "./walkTextures";
+import { PottedPlant, useRealModel } from "../Interior";
+import { StreetBoards } from "./Boards";
 
 /*
   The street-side façade of MEW CAFÉ (z = 0 plane, street toward +z).
@@ -118,6 +119,37 @@ function Gable() {
   );
 }
 
+/** Real scanned flowers (periwinkle + gazania) lined up in a planter box. */
+function RealFlowers({ x, w }: { x: number; w: number }) {
+  const peri = useRealModel("periwinkle_plant");
+  const gaz = useRealModel("flower_gazania");
+  const items = useMemo(() => {
+    if (!peri) return null;
+    const flower = gaz ?? peri;
+    const r = rand(Math.round(x * 100) + 17);
+    const n = Math.max(3, Math.round(w / 0.32));
+    return Array.from({ length: n }, (_, i) => {
+      const useGaz = i % 3 === 1;
+      return {
+        obj: (useGaz ? flower : peri).clone(true),
+        p: [x - w / 2 + 0.18 + i * ((w - 0.36) / Math.max(1, n - 1)), 0.22, 0.75 + (r() - 0.5) * 0.12] as V3,
+        s: useGaz ? 0.28 + r() * 0.06 : 0.34 + r() * 0.08,
+        ry: r() * Math.PI * 2,
+      };
+    });
+  }, [peri, gaz, x, w]);
+  if (!items) return null;
+  return (
+    <group>
+      {items.map((it, i) => (
+        <group key={i} position={it.p} rotation-y={it.ry} scale={it.s}>
+          <primitive object={it.obj} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function Planter({ x, w, seed }: { x: number; w: number; seed: number }) {
   const m = mats();
   const flowers = useMemo(() => {
@@ -137,35 +169,64 @@ function Planter({ x, w, seed }: { x: number; w: number; seed: number }) {
       s: 1 + r() * 0.8,
     }));
   }, [x, w, seed]);
+  const peri = useRealModel("periwinkle_plant");
   return (
     <group>
       <Box p={[x, 0.12, 0.75]} s={[w, 0.24, 0.4]} m={m.darkWood} />
-      <Dots items={flowers} radius={0.04} />
-      <Leaves items={leaves} />
+      {/* soil */}
+      <mesh position={[x, 0.235, 0.75]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[w - 0.06, 0.34]} />
+        <meshStandardMaterial color="#3E2B1E" roughness={1} />
+      </mesh>
+      {peri ? (
+        <RealFlowers x={x} w={w} />
+      ) : (
+        <>
+          <Dots items={flowers} radius={0.04} />
+          <Leaves items={leaves} />
+        </>
+      )}
     </group>
   );
 }
 
-/** Hanging wisteria: cone-shaped clusters of purple blossoms. */
+/** Hanging wisteria: drooping racemes painted floret-by-floret on crossed cards, gently swaying. */
 function Wisteria() {
-  const blossoms = useMemo(() => {
+  const tex = useMemo(() => wisteriaTexture(), []);
+  const mat = useMemo(
+    () => new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.8 }),
+    [tex],
+  );
+  const racemes = useMemo(() => {
     const r = rand(303);
-    const tones = ["#9A8BE0", "#B7A6F0", "#7F6CD1", "#C9B9F5"];
-    const out: { p: V3; c: string; s: number }[] = [];
-    for (let c = 0; c < 11; c++) {
-      const cx = -4.35 + c * 0.28 + (r() - 0.5) * 0.1;
-      const top = 2.95;
-      const len = 0.45 + r() * 0.5;
-      for (let j = 0; j < 34; j++) {
-        const t = j / 34;
-        const a = r() * Math.PI * 2;
-        const rad = 0.11 * (1 - t) + 0.015;
-        out.push({ p: [cx + Math.cos(a) * rad, top - t * len, 0.32 + Math.sin(a) * rad], c: tones[Math.floor(r() * tones.length)], s: 1 - t * 0.5 });
-      }
-    }
-    return out;
+    return Array.from({ length: 16 }, (_, i) => ({
+      x: -4.4 + i * 0.19 + (r() - 0.5) * 0.08,
+      z: 0.28 + (r() - 0.5) * 0.12,
+      len: 0.5 + r() * 0.55,
+      rot: r() * Math.PI,
+      phase: r() * 6,
+    }));
   }, []);
-  return <Dots items={blossoms} radius={0.032} />;
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame(({ clock }) => {
+    racemes.forEach((rc, i) => {
+      const g = refs.current[i];
+      if (g) g.rotation.z = Math.sin(clock.elapsedTime * 0.9 + rc.phase) * 0.04;
+    });
+  });
+  return (
+    <group>
+      {racemes.map((rc, i) => (
+        <group key={i} ref={(el) => { refs.current[i] = el; }} position={[rc.x, 2.98, rc.z]}>
+          {[0, Math.PI / 2].map((ry) => (
+            <mesh key={ry} material={mat} position-y={-rc.len / 2} rotation-y={rc.rot + ry}>
+              <planeGeometry args={[rc.len * 0.36, rc.len]} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
 }
 
 function Backdrop() {
@@ -251,6 +312,9 @@ export function Exterior({ progress }: { progress: React.MutableRefObject<number
       <PottedPlant position={[1.55, 0, 0.8]} scale={1.3} />
       <PottedPlant position={[-1.4, -0.54, 1.6]} scale={2.2} />
       <PottedPlant position={[4.2, 0, 0.75]} scale={1.8} />
+
+      {/* aesthetic street boards in front of the café */}
+      <StreetBoards />
 
       {/* side wing in old brick with a diamond window */}
       <group position={[6.9, 0, -0.4]}>

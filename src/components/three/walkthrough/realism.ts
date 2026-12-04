@@ -45,11 +45,11 @@ const SETS: TexSet[] = [
     id: "wood_table_001",
     targets: [
       { key: "tableTop", repeat: [1, 2] },
-      { key: "darkWood", repeat: [1, 1], color: "#8a6a52" },
-      { key: "beam", repeat: [3, 0.5], color: "#7c5c45" },
-      { key: "ceiling", repeat: [3, 4], color: "#6a4e3c" },
+      { key: "darkWood", repeat: [1, 1], color: "#d0a47e" },
+      { key: "beam", repeat: [3, 0.5], color: "#c4976f" },
+      { key: "ceiling", repeat: [3, 4], color: "#a57c5c" },
       { key: "birch", repeat: [0.6, 0.6], color: "#f5e6cf" },
-      { key: "boards", repeat: [4, 1], color: "#8f6a4e" },
+      { key: "boards", repeat: [4, 1], color: "#d6ab84" },
     ],
   },
   { id: "large_sandstone_blocks_01", targets: [{ key: "stone", repeat: [2, 0.6], color: "#efe8de" }] },
@@ -71,13 +71,17 @@ export function upgradeTextures(maxAnisotropy = 8) {
   texturesStarted = true;
   const m = mats();
   SETS.forEach(async (set) => {
-    const base = `${PH}/Textures/jpg/1k/${set.id}/${set.id}`;
-    try {
-      const [diff, nor, rough] = await Promise.all([
-        loadTex(`${base}_diff_1k.jpg`),
-        loadTex(`${base}_nor_gl_1k.jpg`),
-        loadTex(`${base}_rough_1k.jpg`),
+    const load = (res: string) => {
+      const base = `${PH}/Textures/jpg/${res}/${set.id}/${set.id}`;
+      return Promise.all([
+        loadTex(`${base}_diff_${res}.jpg`),
+        loadTex(`${base}_nor_gl_${res}.jpg`),
+        loadTex(`${base}_rough_${res}.jpg`),
       ]);
+    };
+    try {
+      // 2k scans for crisp close-ups; fall back to 1k if 2k isn't reachable
+      const [diff, nor, rough] = await load("2k").catch(() => load("1k"));
       diff.colorSpace = THREE.SRGBColorSpace;
       set.targets.forEach((t) => {
         const mat = m[t.key] as THREE.MeshStandardMaterial;
@@ -109,6 +113,12 @@ export function upgradeTextures(maxAnisotropy = 8) {
 export const MODELS = {
   potted_plant_01: "8k",
   potted_plant_04: "8k",
+  pachira_aquatica_01: "8k",
+  calathea_orbifolia_01: "8k",
+  anthurium_botany_01: "8k",
+  fern_02: "8k",
+  periwinkle_plant: "4k",
+  flower_gazania: "8k",
 } as const;
 export type ModelId = keyof typeof MODELS;
 

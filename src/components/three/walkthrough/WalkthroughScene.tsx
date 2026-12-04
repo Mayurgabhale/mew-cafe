@@ -25,8 +25,8 @@ import { InteriorRoom } from "./InteriorRoom";
           right, bulbs and rattan overhead
 */
 const POS: [number, number, number][] = [
-  [0, 1.15, 8.2],
-  [0.3, 1.25, 5.2],
+  [0.5, 1.05, 7.6],
+  [0.3, 1.2, 5.0],
   [0, 1.45, 2.6],
   [0, 1.6, 0.6],
   [-0.85, 1.6, -1.1],
@@ -36,8 +36,8 @@ const POS: [number, number, number][] = [
   [-0.3, 1.5, -9.5],
 ];
 const LOOK: [number, number, number][] = [
-  [0, 2.2, 0],
-  [0, 2.0, 0],
+  [0.5, 1.55, 0],
+  [0.1, 1.8, 0],
   [0, 1.75, -2],
   [-0.3, 1.6, -4.5],
   [0.6, 1.5, -2.8],
@@ -81,9 +81,9 @@ type Phase = "morning" | "afternoon" | "golden" | "night";
 
 // Sky colour outside/inside, sun strength + colour, and extra warm interior light per phase.
 const LOOKS: Record<Phase, { out: string; inn: string; sun: number; sunColor: string; hemi: number; warm: number; exposure: number; env: number }> = {
-  morning: { out: "#E2E6E5", inn: "#DCCDB6", sun: 2.8, sunColor: "#FFF4E4", hemi: 0.55, warm: 0, exposure: 1.1, env: 0.9 },
-  afternoon: { out: "#DCE2E4", inn: "#D9C7AE", sun: 2.6, sunColor: "#FFF0DA", hemi: 0.5, warm: 0, exposure: 1.08, env: 0.85 },
-  golden: { out: "#E7C79F", inn: "#D2B48E", sun: 2.3, sunColor: "#FFB870", hemi: 0.4, warm: 4, exposure: 1.05, env: 0.55 },
+  morning: { out: "#EAE4D8", inn: "#DCCDB6", sun: 2.6, sunColor: "#FFE9CC", hemi: 0.7, warm: 2, exposure: 1.1, env: 0.4 },
+  afternoon: { out: "#E8E1D4", inn: "#D9C7AE", sun: 2.4, sunColor: "#FFE6C4", hemi: 0.65, warm: 2, exposure: 1.08, env: 0.35 },
+  golden: { out: "#E7C79F", inn: "#D2B48E", sun: 2.3, sunColor: "#FFB870", hemi: 0.45, warm: 5, exposure: 1.05, env: 0.3 },
   night: { out: "#141A28", inn: "#2B2119", sun: 0.25, sunColor: "#9FB4FF", hemi: 0.14, warm: 14, exposure: 1.15, env: 0.08 },
 };
 
@@ -143,13 +143,13 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
       <Sky
         distance={70}
         sunPosition={SUN[phase]}
-        turbidity={phase === "golden" ? 9 : 5}
-        rayleigh={phase === "golden" ? 2.6 : phase === "night" ? 0.4 : 1.1}
+        turbidity={phase === "golden" ? 9 : 8}
+        rayleigh={phase === "golden" ? 2.6 : phase === "night" ? 0.4 : 0.55}
         mieCoefficient={0.006}
         mieDirectionalG={0.86}
       />
       {phase === "night" && <Stars radius={60} depth={8} count={2500} factor={2.2} saturation={0} fade speed={0.4} />}
-      <hemisphereLight ref={hemi} args={["#FFF4E6", "#8B6A4A", 0.75]} />
+      <hemisphereLight ref={hemi} args={["#FFEBD2", "#9C7A58", 0.7]} />
       <ambientLight intensity={0.18} color="#FFE6C7" />
       {/* extra bulb warmth for golden hour / night */}
       <pointLight ref={warmA} position={[0, 2.6, -3]} color="#FFB868" intensity={0} distance={10} decay={2} />
@@ -160,7 +160,7 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
         intensity={2.6}
         color="#FFF0DA"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[4096, 4096]}
         shadow-bias={-0.0005}
         shadow-normalBias={0.03}
         shadow-camera-left={-10}
@@ -203,7 +203,7 @@ function Effects() {
   }, [gl]);
   return (
     <EffectComposer multisampling={4} enableNormalPass={false}>
-      <N8AO aoRadius={0.55} intensity={2.4} distanceFalloff={0.6} halfRes quality="performance" />
+      <N8AO aoRadius={0.6} intensity={2.6} distanceFalloff={0.6} quality="medium" />
       <Bloom mipmapBlur intensity={0.75} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
       <Vignette offset={0.28} darkness={0.5} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -218,7 +218,7 @@ export default function WalkthroughScene({
   onReady,
 }: { scroll: MotionValue<number>; active?: boolean; phase?: Phase; onReady?: () => void }) {
   const smoothed = useRef(0);
-  const [dpr, setDpr] = useState(1.5);
+  const [dpr, setDpr] = useState(() => (typeof window === "undefined" ? 1.5 : Math.min(2, window.devicePixelRatio || 1.5)));
   const [hq, setHq] = useState(true); // effects switch off automatically on slow GPUs
 
   return (
@@ -238,8 +238,8 @@ export default function WalkthroughScene({
       aria-hidden
     >
       <PerformanceMonitor
-        onDecline={() => setDpr(1)}
-        onIncline={() => setDpr(1.5)}
+        onDecline={() => setDpr(1.25)}
+        onIncline={() => setDpr(Math.min(2, window.devicePixelRatio || 1.5))}
         flipflops={3}
         onFallback={() => setHq(false)}
       />

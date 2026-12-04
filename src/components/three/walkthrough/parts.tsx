@@ -2,7 +2,7 @@
 
 import * as THREE from "three";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { brickTexture, boardsTexture, wireGlassTexture } from "./walkTextures";
+import { brickTexture, boardsTexture, ivyLeafTexture, wireGlassTexture } from "./walkTextures";
 import { linenTexture, plasterTexture, stoneTexture, woodTexture } from "../textures";
 
 /* Shared materials + small building blocks for the walk-through. */
@@ -90,6 +90,7 @@ export interface LeafT { p: V3; r: V3; s: number; c?: string }
 /** Instanced leaves (flattened ellipsoids) for ivy, vines and foliage. */
 export function Leaves({ items }: { items: LeafT[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);
+  const leafMap = useMemo(() => ivyLeafTexture(), []);
   useLayoutEffect(() => {
     const m = ref.current;
     if (!m) return;
@@ -98,18 +99,19 @@ export function Leaves({ items }: { items: LeafT[] }) {
     items.forEach((it, i) => {
       o.position.set(...it.p);
       o.rotation.set(...it.r);
-      o.scale.set(0.055 * it.s, 0.09 * it.s, 0.012 * it.s);
+      o.scale.set(0.07 * it.s, 0.07 * it.s, 1);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
-      m.setColorAt(i, col.set(it.c ?? (i % 3 === 0 ? "#7FA35E" : "#4F7040")));
+      // subtle per-leaf tint variation over the leaf texture
+      m.setColorAt(i, col.set(it.c ?? ["#FFFFFF", "#E2EED2", "#CFE0BE", "#F2F7E6"][i % 4]));
     });
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [items]);
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} castShadow>
-      <sphereGeometry args={[1, 8, 6]} />
-      <meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} />
+    <instancedMesh ref={ref} args={[undefined, undefined, items.length]}>
+      <planeGeometry args={[2, 2]} />
+      <meshStandardMaterial map={leafMap} alphaTest={0.45} roughness={0.55} side={THREE.DoubleSide} />
     </instancedMesh>
   );
 }
