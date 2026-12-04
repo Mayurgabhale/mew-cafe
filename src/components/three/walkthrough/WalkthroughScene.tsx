@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, PerformanceMonitor, Sky, SoftShadows, Stars } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, PerformanceMonitor, Sky, SoftShadows, Stars } from "@react-three/drei";
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { loadSkyHDRI, upgradeTextures } from "./realism";
@@ -156,7 +156,7 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
       <pointLight ref={warmB} position={[0, 2.6, -7.5]} color="#FFB868" intensity={0} distance={10} decay={2} />
       <directionalLight
         ref={sun}
-        position={[-6, 9, 9]}
+        position={[-7.5, 6.5, 9]}
         intensity={2.6}
         color="#FFF0DA"
         castShadow
@@ -203,7 +203,7 @@ function Effects() {
   }, [gl]);
   return (
     <EffectComposer multisampling={4} enableNormalPass={false}>
-      <N8AO aoRadius={0.6} intensity={2.6} distanceFalloff={0.6} quality="medium" />
+      <N8AO aoRadius={0.9} intensity={3.4} distanceFalloff={0.8} quality="medium" />
       <Bloom mipmapBlur intensity={0.75} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
       <Vignette offset={0.28} darkness={0.5} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -243,7 +243,7 @@ export default function WalkthroughScene({
         flipflops={3}
         onFallback={() => setHq(false)}
       />
-      <SoftShadows size={14} samples={10} focus={0.5} />
+      <SoftShadows size={22} samples={12} focus={0.6} />
       <Realism />
       <Atmosphere smoothed={smoothed} phase={phase} />
       <Suspense fallback={null}>
@@ -255,6 +255,9 @@ export default function WalkthroughScene({
       </Suspense>
 
       <Exterior progress={smoothed} />
+      {/* contact shadows ground the boards, pots and planters on the pavement + stone base */}
+      <ContactShadows position={[0, -0.535, 2.4]} scale={[13, 5]} resolution={1024} opacity={0.55} blur={2.4} far={1.6} frames={40} color="#2A1D15" />
+      <ContactShadows position={[0, 0.006, 0.7]} scale={[9.6, 1.3]} resolution={1024} opacity={0.5} blur={2} far={1.2} frames={40} color="#2A1D15" />
       <InteriorRoom />
 
       <Rig scroll={scroll} smoothed={smoothed} />

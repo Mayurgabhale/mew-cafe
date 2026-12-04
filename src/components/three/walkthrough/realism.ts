@@ -16,6 +16,13 @@ import { mats } from "./parts";
 
 const PH = "https://dl.polyhaven.org/file/ph-assets";
 
+/**
+ * Scanned plant models look the most real but are heavy (some are tens of MB
+ * of geometry) and can exhaust a laptop GPU. Off by default: the organic
+ * textured plants are used instead. Set to true on powerful machines.
+ */
+export const USE_SCANNED_PLANTS = false;
+
 // ── PBR textures ────────────────────────────────────────────────────────────
 
 type MatKey = keyof ReturnType<typeof mats>;
@@ -30,8 +37,8 @@ const SETS: TexSet[] = [
   {
     id: "red_brick_03",
     targets: [
-      { key: "brick", repeat: [3, 1.2] },
-      { key: "brickFacade", repeat: [1.6, 0.45] },
+      { key: "brick", repeat: [3, 1.2], normalScale: 1.9 },
+      { key: "brickFacade", repeat: [1.6, 0.45], normalScale: 1.9 },
     ],
   },
   { id: "concrete_floor_02", targets: [{ key: "floor", repeat: [3, 4], color: "#e8e0d4" }] },
@@ -39,6 +46,7 @@ const SETS: TexSet[] = [
     id: "painted_plaster_wall",
     targets: [
       { key: "plaster", repeat: [3, 1], color: "#efe6d8" },
+      { key: "creamPlaster", repeat: [4, 1.4], color: "#f6efe4" },
     ],
   },
   {
@@ -50,10 +58,11 @@ const SETS: TexSet[] = [
       { key: "ceiling", repeat: [3, 4], color: "#a57c5c" },
       { key: "birch", repeat: [0.6, 0.6], color: "#f5e6cf" },
       { key: "boards", repeat: [4, 1], color: "#d6ab84" },
+      { key: "oak", repeat: [1, 1], color: "#ecd0ab" },
     ],
   },
-  { id: "large_sandstone_blocks_01", targets: [{ key: "stone", repeat: [2, 0.6], color: "#efe8de" }] },
-  { id: "square_pavers", targets: [{ key: "street", repeat: [14, 7], color: "#ded8cf" }] },
+  { id: "large_sandstone_blocks_01", targets: [{ key: "stone", repeat: [2, 0.6], color: "#fbf5ec" }] },
+  { id: "square_pavers", targets: [{ key: "street", repeat: [14, 7], color: "#f6f0e8" }] },
 ];
 
 const texLoader = new THREE.TextureLoader();
@@ -76,7 +85,8 @@ export function upgradeTextures(maxAnisotropy = 8) {
       return Promise.all([
         loadTex(`${base}_diff_${res}.jpg`),
         loadTex(`${base}_nor_gl_${res}.jpg`),
-        loadTex(`${base}_rough_${res}.jpg`),
+        // ARM = ambient occlusion (R) + roughness (G) + metal (B)
+        loadTex(`${base}_arm_${res}.jpg`).catch(() => loadTex(`${base}_rough_${res}.jpg`)),
       ]);
     };
     try {
@@ -96,7 +106,10 @@ export function upgradeTextures(maxAnisotropy = 8) {
         mat.map = prep(diff);
         mat.normalMap = prep(nor);
         mat.normalScale = new THREE.Vector2(t.normalScale ?? 1, t.normalScale ?? 1);
-        mat.roughnessMap = prep(rough);
+        const arm = prep(rough);
+        mat.roughnessMap = arm; // roughness reads the G channel of ARM
+        mat.aoMap = arm; // cavities between bricks/planks darken naturally (R channel)
+        mat.aoMapIntensity = 1;
         mat.roughness = 1;
         mat.color.set(t.color ?? "#ffffff");
         mat.needsUpdate = true;

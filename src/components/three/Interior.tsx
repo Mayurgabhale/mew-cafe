@@ -5,12 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard } from "@react-three/drei";
 import { glowTexture, linenTexture, plasterTexture, rattanTexture, woodTexture } from "./textures";
-import { loadModel, type ModelId } from "./walkthrough/realism";
+import { loadModel, USE_SCANNED_PLANTS, type ModelId } from "./walkthrough/realism";
+import { broadLeafTexture } from "./walkthrough/walkTextures";
 
 /** Loads a real scanned model; null until it arrives (or forever if blocked). */
-export function useRealModel(id: ModelId) {
+export function useRealModel(id: ModelId, enabled = true) {
   const [obj, setObj] = useState<THREE.Object3D | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     loadModel(id)
       .then((g) => alive && setObj(g.clone(true)))
@@ -18,7 +20,7 @@ export function useRealModel(id: ModelId) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, enabled]);
   return obj;
 }
 
@@ -196,56 +198,112 @@ export function BudVase({ position }: { position: [number, number, number] }) {
 }
 
 /** Terracotta pot with broad tropical leaves. */
-export function PottedPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+export function PottedPlant({
+  position,
+  scale = 1,
+  height,
+  model,
+}: { position: [number, number, number]; scale?: number; height?: number; model?: ModelId }) {
   // Prefer a real scanned houseplant; fall back to the drawn one below.
-  const pool: { id: ModelId; h: number }[] = [
-    { id: "potted_plant_01", h: 0.9 },
-    { id: "pachira_aquatica_01", h: 1.25 },
-    { id: "potted_plant_04", h: 0.9 },
-    { id: "calathea_orbifolia_01", h: 0.75 },
-    { id: "anthurium_botany_01", h: 0.8 },
+  // relative heights so every plant reads at a believable real-world size
+  const pool: { id: ModelId; rel: number }[] = [
+    { id: "potted_plant_01", rel: 1 },
+    { id: "potted_plant_04", rel: 1 },
+    { id: "calathea_orbifolia_01", rel: 0.75 },
+    { id: "anthurium_botany_01", rel: 0.8 },
   ];
-  const pick = pool[Math.abs(Math.round(position[0] * 7 + position[2] * 13)) % pool.length];
-  const real = useRealModel(pick.id);
+  const auto = pool[Math.abs(Math.round(position[0] * 7 + position[2] * 13)) % pool.length];
+  const pick = model ? { id: model, rel: 1 } : auto;
+  const metres = height ?? 0.48 * scale * pick.rel; // height in metres
+  const real = useRealModel(pick.id, USE_SCANNED_PLANTS);
   if (real)
     return (
-      <group position={position} rotation-y={position[0] * 1.7} scale={pick.h * scale}>
+      <group position={position} rotation-y={position[0] * 1.7} scale={metres}>
         <primitive object={real} />
       </group>
     );
   return <DrawnPlant position={position} scale={scale} />;
 }
 
-function DrawnPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const leaves = useMemo(
-    () =>
-      Array.from({ length: 9 }, (_, i) => {
-        const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.3;
-        const h = 0.35 + (i % 3) * 0.12;
-        return { a, h, tilt: 0.5 + (i % 3) * 0.18 };
+/** Bent leaf blade: base at the origin, curving back along its length and cupped across. */
+const leafGeo = (() => {
+  const g = new THREE.PlaneGeometry(1, 1, 6, 14);
+  g.translate(0, 0.5, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, -0.42 * y * y + 0.16 * x * x * (1 + y));
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+
+let _leafMats: THREE.MeshStandardMaterial[] | null = null;
+const leafMats = () =>
+  (_leafMats ??= [0, 1, 2].map(
+    (v) =>
+      new THREE.MeshStandardMaterial({
+        map: broadLeafTexture(v),
+        alphaTest: 0.5,
+        side: THREE.DoubleSide,
+        roughness: 0.55,
+        metalness: 0,
       }),
-    [],
+  ));
+
+const potGeo = (() => {
+  const v = (x: number, y: number) => new THREE.Vector2(x, y);
+  return new THREE.LatheGeometry(
+    [v(0.0001, 0), v(0.11, 0), v(0.13, 0.02), v(0.155, 0.2), v(0.175, 0.205), v(0.18, 0.25), v(0.17, 0.26), v(0.155, 0.25), v(0.0001, 0.235)],
+    48,
   );
+})();
+const potMat = new THREE.MeshStandardMaterial({ color: "#C27A55", roughness: 0.92 });
+const soilMat = new THREE.MeshStandardMaterial({ color: "#3A2A1E", roughness: 1 });
+const stemMat = new THREE.MeshStandardMaterial({ color: "#5E7A3E", roughness: 0.7 });
+
+/** Organic potted plant: terracotta pot, soil, curved stems and textured, bent leaves. */
+function DrawnPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  const leaves = useMemo(() => {
+    let seed = Math.abs(Math.round(position[0] * 97 + position[2] * 61)) + 7;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const n = 15;
+    return Array.from({ length: n }, (_, i) => {
+      const a = i * 2.399 + r() * 0.4; // golden-angle spiral
+      const ring = i / n;
+      const stemH = 0.12 + (1 - ring) * 0.3 + r() * 0.08;
+      const out = 0.03 + ring * 0.09;
+      const base = new THREE.Vector3(Math.cos(a) * out, 0.24 + stemH, Math.sin(a) * out);
+      const stem = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.24, 0),
+        new THREE.Vector3(Math.cos(a) * out * 0.4, 0.24 + stemH * 0.6, Math.sin(a) * out * 0.4),
+        base,
+      ]);
+      return {
+        a,
+        base,
+        stem,
+        len: 0.26 + r() * 0.2 + (1 - ring) * 0.08,
+        tilt: 0.35 + ring * 0.75 + r() * 0.2,
+        twist: (r() - 0.5) * 0.5,
+        mat: leafMats()[i % 3],
+      };
+    });
+  }, [position]);
   return (
     <group position={position} scale={scale}>
-      <mesh castShadow receiveShadow position-y={0.13}>
-        <cylinderGeometry args={[0.16, 0.12, 0.26, 32]} />
-        <meshStandardMaterial color="#C27A55" roughness={0.9} />
-      </mesh>
-      <mesh position-y={0.255}>
-        <cylinderGeometry args={[0.15, 0.15, 0.01, 32]} />
-        <meshStandardMaterial color="#3E2B1E" roughness={1} />
+      <mesh geometry={potGeo} material={potMat} castShadow receiveShadow />
+      <mesh position-y={0.24} rotation-x={-Math.PI / 2} material={soilMat}>
+        <circleGeometry args={[0.16, 32]} />
       </mesh>
       {leaves.map((l, i) => (
-        <group key={i} position-y={0.26} rotation={[0, l.a, 0]}>
-          <mesh position={[0, l.h / 2, 0.02]} rotation-x={l.tilt * 0.4}>
-            <cylinderGeometry args={[0.005, 0.007, l.h, 5]} />
-            <meshStandardMaterial color="#5E7F4A" />
+        <group key={i}>
+          <mesh material={stemMat} castShadow>
+            <tubeGeometry args={[l.stem, 8, 0.006, 5, false]} />
           </mesh>
-          <mesh castShadow position={[0, l.h, 0.12]} rotation-x={l.tilt} scale={[0.11, 0.2, 0.012]}>
-            <sphereGeometry args={[1, 16, 10]} />
-            <meshStandardMaterial color={i % 3 === 0 ? "#6F9455" : "#4F7040"} roughness={0.55} side={THREE.DoubleSide} />
-          </mesh>
+          <group position={l.base} rotation={[0, -l.a + Math.PI / 2, 0]}>
+            <mesh geometry={leafGeo} material={l.mat} rotation={[l.tilt, 0, l.twist]} scale={[l.len * 0.5, l.len, l.len]} castShadow />
+          </group>
         </group>
       ))}
     </group>

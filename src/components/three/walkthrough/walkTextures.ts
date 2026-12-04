@@ -571,3 +571,163 @@ export function wisteriaTexture() {
     }
   });
 }
+
+/** Striped awning canvas (cream + sage). */
+export function awningTexture() {
+  return canvasTexture("awning", 512, 256, (g, w, h) => {
+    const stripe = 32;
+    for (let x = 0; x < w; x += stripe * 2) {
+      g.fillStyle = "#F4EDE1";
+      g.fillRect(x, 0, stripe, h);
+      g.fillStyle = "#9DAF8A";
+      g.fillRect(x + stripe, 0, stripe, h);
+    }
+    // woven fabric grain + soft fold shading
+    const r = rand(64);
+    for (let i = 0; i < 3000; i++) {
+      g.globalAlpha = 0.05;
+      g.fillStyle = r() > 0.5 ? "#000" : "#fff";
+      g.fillRect(r() * w, r() * h, 2, 1);
+    }
+    g.globalAlpha = 1;
+    const shade = g.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, "rgba(0,0,0,0.08)");
+    shade.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+  }, { repeat: true });
+}
+
+/** Awning valance: same stripes, scalloped bottom edge (transparent below). */
+export function valanceTexture() {
+  return canvasTexture("valance", 512, 128, (g, w, h) => {
+    const stripe = 32;
+    g.save();
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(w, 0);
+    g.lineTo(w, h * 0.55);
+    for (let x = w; x > 0; x -= stripe * 2) {
+      g.arc(x - stripe, h * 0.55, stripe, 0, Math.PI, false);
+    }
+    g.closePath();
+    g.clip();
+    for (let x = 0; x < w; x += stripe * 2) {
+      g.fillStyle = "#F4EDE1";
+      g.fillRect(x, 0, stripe, h);
+      g.fillStyle = "#9DAF8A";
+      g.fillRect(x + stripe, 0, stripe, h);
+    }
+    g.restore();
+  }, { repeat: true });
+}
+
+/** Broad tropical leaf (ficus/philodendron-like): midrib, curved lateral veins,
+ *  subtle variegation, a slightly sun-worn edge. Transparent outside. */
+export function broadLeafTexture(variant = 0) {
+  return canvasTexture(`broad-leaf-${variant}`, 256, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const r = rand(700 + variant * 13);
+    const c = w / 2;
+    const shape = () => {
+      g.beginPath();
+      g.moveTo(c, h - 6);
+      g.bezierCurveTo(c - 150, h * 0.72, c - 120, h * 0.18, c, 8);
+      g.bezierCurveTo(c + 120, h * 0.18, c + 150, h * 0.72, c, h - 6);
+      g.closePath();
+    };
+    const tones = [
+      ["#86AD62", "#4E7A3A", "#2F4F26"],
+      ["#9BBB6A", "#5D8740", "#365A2A"],
+      ["#7AA05A", "#456E36", "#2A4522"],
+    ][variant % 3];
+    const grd = g.createLinearGradient(0, 0, w, 0);
+    grd.addColorStop(0, tones[2]);
+    grd.addColorStop(0.5, tones[0]);
+    grd.addColorStop(1, tones[1]);
+    shape();
+    g.fillStyle = grd;
+    g.fill();
+    g.save();
+    shape();
+    g.clip();
+    // mottled variegation
+    for (let i = 0; i < 140; i++) {
+      g.globalAlpha = 0.07;
+      g.fillStyle = r() > 0.5 ? "#C9E09A" : "#22361C";
+      g.beginPath();
+      g.ellipse(r() * w, r() * h, 6 + r() * 26, 4 + r() * 16, r() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // midrib + lateral veins
+    g.strokeStyle = "rgba(222,236,190,0.85)";
+    g.lineWidth = 4;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(c, h - 6);
+    g.quadraticCurveTo(c + 4, h / 2, c, 14);
+    g.stroke();
+    g.lineWidth = 1.6;
+    g.strokeStyle = "rgba(214,232,180,0.55)";
+    for (let y = 60; y < h - 40; y += 34) {
+      const span = Math.sin((y / h) * Math.PI) * 108;
+      g.beginPath();
+      g.moveTo(c, y + 18);
+      g.quadraticCurveTo(c - span * 0.5, y + 6, c - span, y - 10);
+      g.moveTo(c, y + 18);
+      g.quadraticCurveTo(c + span * 0.5, y + 6, c + span, y - 10);
+      g.stroke();
+    }
+    // waxy highlight
+    const sheen = g.createLinearGradient(0, 0, w, h);
+    sheen.addColorStop(0.1, "rgba(255,255,235,0.16)");
+    sheen.addColorStop(0.45, "rgba(255,255,235,0)");
+    g.fillStyle = sheen;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+    // sun-worn rim
+    shape();
+    g.strokeStyle = "rgba(120,110,50,0.55)";
+    g.lineWidth = 3;
+    g.stroke();
+  });
+}
+
+/** A small flower head (white petals so instance colours tint it), with a warm centre. */
+export function flowerHeadTexture() {
+  return canvasTexture("flower-head", 256, 256, (g, w) => {
+    g.clearRect(0, 0, w, w);
+    const c = w / 2;
+    const petals = 9;
+    for (let layer = 0; layer < 2; layer++) {
+      for (let i = 0; i < petals; i++) {
+        const a = (i / petals) * Math.PI * 2 + layer * 0.35;
+        g.save();
+        g.translate(c, c);
+        g.rotate(a);
+        const grd = g.createLinearGradient(0, 0, 0, -110);
+        grd.addColorStop(0, layer ? "#E8E2DA" : "#F4F0EA");
+        grd.addColorStop(1, "#FFFFFF");
+        g.fillStyle = grd;
+        g.beginPath();
+        g.ellipse(0, -62 + layer * 12, 26 - layer * 6, 58 - layer * 12, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "rgba(0,0,0,0.08)";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(0, -20);
+        g.lineTo(0, -100 + layer * 20);
+        g.stroke();
+        g.restore();
+      }
+    }
+    const cg = g.createRadialGradient(c, c, 2, c, c, 26);
+    cg.addColorStop(0, "#F7D24A");
+    cg.addColorStop(1, "#B8781E");
+    g.fillStyle = cg;
+    g.beginPath();
+    g.arc(c, c, 24, 0, Math.PI * 2);
+    g.fill();
+  });
+}

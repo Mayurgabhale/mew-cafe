@@ -2,7 +2,7 @@
 
 import * as THREE from "three";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { brickTexture, boardsTexture, ivyLeafTexture, wireGlassTexture } from "./walkTextures";
+import { brickTexture, boardsTexture, flowerHeadTexture, ivyLeafTexture, wireGlassTexture } from "./walkTextures";
 import { linenTexture, plasterTexture, stoneTexture, woodTexture } from "../textures";
 
 /* Shared materials + small building blocks for the walk-through. */
@@ -37,9 +37,16 @@ function buildMats() {
     street: new THREE.MeshStandardMaterial({ color: "#CFC8BD", map: tex(stoneTexture(), 8, 8), roughness: 1 }),
     linen: new THREE.MeshStandardMaterial({ map: tex(linenTexture(), 1, 6), roughness: 0.95 }),
     boards: new THREE.MeshStandardMaterial({ map: tex(boardsTexture(), 4, 1), roughness: 0.85, side: THREE.DoubleSide }),
-    glass: new THREE.MeshStandardMaterial({ map: tex(wireGlassTexture(), 3, 2), transparent: true, roughness: 0.15, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
+    // wire lattice overlay (see-through, slightly reflective)
+    glass: new THREE.MeshPhysicalMaterial({ map: tex(wireGlassTexture(), 3, 2), transparent: true, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide }),
+    // the glass pane itself: real transmission + sky reflections at grazing angles
+    glassPane: new THREE.MeshPhysicalMaterial({ color: "#F4F8F8", transmission: 1, thickness: 0.02, ior: 1.5, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.4, specularIntensity: 1, side: THREE.DoubleSide }),
     roof: new THREE.MeshStandardMaterial({ color: "#4D4642", roughness: 0.85 }),
     cushion: new THREE.MeshStandardMaterial({ color: "#5E6E45", roughness: 0.9 }),
+    oak: new THREE.MeshStandardMaterial({ color: "#D9B48C", map: tex(wood, 1, 1), roughness: 0.6 }),
+    creamPlaster: new THREE.MeshStandardMaterial({ color: "#F3EBDF", map: tex(plasterTexture(), 3, 1), roughness: 0.95, side: THREE.DoubleSide }),
+    steel: new THREE.MeshStandardMaterial({ color: "#26221F", metalness: 0.55, roughness: 0.38 }),
+    clearGlass: new THREE.MeshStandardMaterial({ color: "#DDE8EA", transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide }),
     metal: new THREE.MeshStandardMaterial({ color: "#C9C6C0", metalness: 0.85, roughness: 0.25 }),
     blackMetal: new THREE.MeshStandardMaterial({ color: "#2A2522", metalness: 0.6, roughness: 0.45 }),
     terracotta: new THREE.MeshStandardMaterial({ color: "#C27A55", roughness: 0.9 }),
@@ -48,7 +55,17 @@ function buildMats() {
   };
 }
 
-export const mats = () => (matCache ??= buildMats());
+export const mats = () => {
+  if (!matCache) {
+    matCache = buildMats();
+    weather(matCache.brick, 1);
+    weather(matCache.brickFacade, 1);
+    weather(matCache.stone, 0.7);
+    weather(matCache.street, 0.5);
+    weather(matCache.boards, 0.6);
+  }
+  return matCache;
+};
 
 /** A box with a material, casting/receiving shadows. */
 export function Box({ p, s, m, r }: { p: V3; s: V3; m: THREE.Material; r?: V3 }) {
@@ -184,3 +201,73 @@ export function SmallCup({ p, c = "#F3ECE1", s = 1 }: { p: V3; c?: string; s?: n
 }
 
 export const useStable = <T,>(f: () => T) => useMemo(f, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+/**
+ * Weathering: grime patches, vertical rain streaks, rising damp near the
+ * ground and sun-bleached spots, computed in world space so they don't tile.
+ */
+export function weather(mat: THREE.MeshStandardMaterial, strength = 1) {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vWPos;
+float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), u.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float wFbm(vec2 p) { float v = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { v += a * wNoise(p); p *= 2.1; a *= 0.5; } return v; }`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+{
+  vec2 wp = vWPos.xy + vWPos.zx * 0.7;
+  float grime = wFbm(wp * 1.4);
+  float streak = wFbm(vec2(vWPos.x * 7.0 + vWPos.z * 7.0, vWPos.y * 0.5));
+  float damp = 1.0 - smoothstep(-0.4, 0.8, vWPos.y);
+  float dirt = clamp(grime * 0.5 + streak * 0.3 + damp * 0.5 - 0.25, 0.0, 1.0);
+  diffuseColor.rgb *= mix(1.0, 0.7, dirt * ${strength.toFixed(2)});
+  float bleach = smoothstep(0.62, 0.8, wFbm(wp * 0.45));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.02, 0.94), bleach * 0.45 * ${strength.toFixed(2)});
+}`,
+      );
+  };
+  mat.customProgramCacheKey = () => `weather-${strength}`;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/** Instanced flower heads (petal texture, tinted per flower) — tilted up toward the street. */
+export function FlowerHeads({ items }: { items: { p: V3; c: string; s?: number; tilt?: number; spin?: number }[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const map = useMemo(() => flowerHeadTexture(), []);
+  useLayoutEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    const col = new THREE.Color();
+    items.forEach((it, i) => {
+      o.position.set(...it.p);
+      o.rotation.set(-Math.PI / 2 + (it.tilt ?? 0.7), 0, it.spin ?? 0);
+      o.scale.setScalar(0.05 * (it.s ?? 1));
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      m.setColorAt(i, col.set(it.c));
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [items]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, items.length]}>
+      <planeGeometry args={[2, 2]} />
+      <meshStandardMaterial map={map} alphaTest={0.5} side={THREE.DoubleSide} roughness={0.7} />
+    </instancedMesh>
+  );
+}

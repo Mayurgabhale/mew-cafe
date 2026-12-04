@@ -3,9 +3,10 @@
 import * as THREE from "three";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Box, Dots, Leaves, mats, vine, type LeafT } from "./parts";
+import { Box, FlowerHeads, Leaves, mats, vine, type LeafT } from "./parts";
 import { neonSignTexture, openSignTexture, rand, wisteriaTexture } from "./walkTextures";
 import { PottedPlant, useRealModel } from "../Interior";
+import { USE_SCANNED_PLANTS } from "./realism";
 import { StreetBoards } from "./Boards";
 
 /*
@@ -39,7 +40,10 @@ function Door({ side, progress }: { side: -1 | 1; progress: React.MutableRefObje
       <Box p={[cx + side * (W / 2 - 0.05), H / 2, 0]} s={[0.1, H, 0.06]} m={m.darkWood} />
       <Box p={[cx, H - 0.05, 0]} s={[W, 0.1, 0.06]} m={m.darkWood} />
       <Box p={[cx, 0.35, 0]} s={[W, 0.7, 0.06]} m={m.darkWood} />
-      {/* wire glass */}
+      {/* glass pane (transmission + reflections) under the wire lattice */}
+      <mesh position={[cx, 1.68, -0.006]} material={m.glassPane}>
+        <planeGeometry args={[W - 0.2, 1.9]} />
+      </mesh>
       <mesh position={[cx, 1.68, 0]} material={m.glass}>
         <planeGeometry args={[W - 0.2, 1.9]} />
       </mesh>
@@ -60,6 +64,9 @@ function Window({ x }: { x: number }) {
   const m = mats();
   return (
     <group position={[x, 0, 0]}>
+      <mesh position={[0, 1.8, 0.012]} material={m.glassPane}>
+        <planeGeometry args={[3.1, 1.9]} />
+      </mesh>
       <mesh position={[0, 1.8, 0.02]} material={m.glass}>
         <planeGeometry args={[3.1, 1.9]} />
       </mesh>
@@ -154,22 +161,24 @@ function Planter({ x, w, seed }: { x: number; w: number; seed: number }) {
   const m = mats();
   const flowers = useMemo(() => {
     const r = rand(seed);
-    const palette = ["#E8475B", "#F6C744", "#FFFFFF", "#F28AB2", "#F59E3B", "#B95CC9"];
-    return Array.from({ length: Math.round(w * 30) }, () => ({
-      p: [x + (r() - 0.5) * (w - 0.1), 0.3 + r() * 0.22, 0.75 + (r() - 0.5) * 0.3] as V3,
+    const palette = ["#E8475B", "#F6C744", "#FFFFFF", "#F7A8C4", "#F59E3B", "#C79BE0", "#FFFFFF", "#F28AB2"];
+    return Array.from({ length: Math.round(w * 38) }, () => ({
+      p: [x + (r() - 0.5) * (w - 0.1), 0.32 + r() * 0.2, 0.75 + (r() - 0.5) * 0.3] as V3,
       c: palette[Math.floor(r() * palette.length)],
-      s: 0.8 + r() * 0.8,
+      s: 0.7 + r() * 0.7,
+      tilt: 0.5 + r() * 0.6,
+      spin: r() * Math.PI * 2,
     }));
   }, [x, w, seed]);
   const leaves = useMemo<LeafT[]>(() => {
     const r = rand(seed + 9);
-    return Array.from({ length: Math.round(w * 26) }, () => ({
-      p: [x + (r() - 0.5) * (w - 0.05), 0.25 + r() * 0.2, 0.75 + (r() - 0.5) * 0.35] as V3,
+    return Array.from({ length: Math.round(w * 70) }, () => ({
+      p: [x + (r() - 0.5) * (w - 0.02), 0.24 + r() * 0.24, 0.75 + (r() - 0.5) * 0.42] as V3,
       r: [r() * Math.PI, r() * Math.PI * 2, r() * Math.PI] as V3,
       s: 1 + r() * 0.8,
     }));
   }, [x, w, seed]);
-  const peri = useRealModel("periwinkle_plant");
+  const peri = useRealModel("periwinkle_plant", USE_SCANNED_PLANTS);
   return (
     <group>
       <Box p={[x, 0.12, 0.75]} s={[w, 0.24, 0.4]} m={m.darkWood} />
@@ -182,8 +191,8 @@ function Planter({ x, w, seed }: { x: number; w: number; seed: number }) {
         <RealFlowers x={x} w={w} />
       ) : (
         <>
-          <Dots items={flowers} radius={0.04} />
           <Leaves items={leaves} />
+          <FlowerHeads items={flowers} />
         </>
       )}
     </group>
@@ -199,10 +208,10 @@ function Wisteria() {
   );
   const racemes = useMemo(() => {
     const r = rand(303);
-    return Array.from({ length: 16 }, (_, i) => ({
-      x: -4.4 + i * 0.19 + (r() - 0.5) * 0.08,
-      z: 0.28 + (r() - 0.5) * 0.12,
-      len: 0.5 + r() * 0.55,
+    return Array.from({ length: 28 }, (_, i) => ({
+      x: -4.4 + i * 0.11 + (r() - 0.5) * 0.06,
+      z: 0.24 + (r() - 0.5) * 0.18,
+      len: 0.45 + r() * 0.7,
       rot: r() * Math.PI,
       phase: r() * 6,
     }));
@@ -258,10 +267,19 @@ export function Exterior({ progress }: { progress: React.MutableRefObject<number
   const m = mats();
   const ivy = useMemo<LeafT[]>(
     () => [
-      ...vine([-4.55, 3.3, 0.2], [-4.6, 0.1, 0.25], 70, 11, 0.2),
-      ...vine([1.25, 3.2, 0.2], [1.3, 0.9, 0.24], 46, 23, 0.16),
-      ...vine([4.55, 3.4, 0.2], [4.6, 0.3, 0.25], 60, 37, 0.2),
-      ...vine([-3.0, 3.0, 0.3], [2.6, 3.05, 0.3], 70, 51, 0.14), // garland over the lintel
+      ...vine([-4.55, 3.3, 0.2], [-4.6, 0.1, 0.25], 180, 11, 0.32),
+      ...vine([-4.5, 3.2, 0.26], [-4.55, 0.6, 0.3], 120, 12, 0.26),
+      ...vine([1.25, 3.2, 0.2], [1.3, 0.9, 0.24], 110, 23, 0.24),
+      ...vine([4.55, 3.4, 0.2], [4.6, 0.3, 0.25], 160, 37, 0.32),
+      ...vine([4.5, 3.3, 0.26], [4.55, 0.8, 0.3], 110, 38, 0.26),
+      ...vine([-3.0, 3.0, 0.3], [2.6, 3.05, 0.3], 190, 51, 0.22), // garland over the lintel
+      ...vine([-3.0, 3.05, 0.34], [2.6, 3.0, 0.34], 120, 52, 0.18),
+      // trailing strands spilling down from the garland
+      ...Array.from({ length: 14 }, (_, i) => {
+        const x = -2.9 + i * 0.4;
+        if (Math.abs(x) < 1.2) return [] as LeafT[]; // keep the doorway clear
+        return vine([x, 3.0, 0.32], [x + 0.05, 2.55 - (i % 4) * 0.12, 0.36], 16, 300 + i, 0.12);
+      }).flat(),
     ],
     [],
   );
