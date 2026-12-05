@@ -2,7 +2,7 @@
   "name": "mew-cafe",
   "version": "1.0.0",
   "private": true,
-  "description": "MEW CAFÉ — a premium Korean-inspired café in Pune. A little pause. A lot of comfort.",
+  "description": "MEW CAF\u00c9 \u2014 a premium Korean-inspired caf\u00e9 in Pune. A little pause. A lot of comfort.",
   "scripts": {
     "images": "node scripts/scan-images.mjs",
     "predev": "node scripts/scan-images.mjs",
@@ -11,7 +11,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:static": "node scripts/build-static.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.1.0",
@@ -20,8 +21,8 @@
     "@react-three/drei": "^10.0.0",
     "@react-three/fiber": "^9.0.0",
     "@react-three/postprocessing": "^3.0.4",
-    "framer-motion": "^11.18.0",
     "lenis": "^1.1.18",
+    "motion": "^12.23.0",
     "next": "^15.1.0",
     "postprocessing": "^6.37.0",
     "react": "^19.0.0",

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef, useState } from "react";
 import { featuredItem, itemImage } from "@/data/menu";
 import { useCan3D, useInView, useNearViewport } from "@/hooks/useCan3D";
@@ -30,7 +30,7 @@ export function FeaturedDrink() {
   const bigY = useTransform(scrollYProgress, [0, 1], reduce ? ["0%", "0%"] : ["20%", "-20%"]);
 
   return (
-    <section ref={ref} className="relative overflow-hidden bg-[#E9E6D8] py-28 md:py-40" aria-labelledby="featured-title">
+    <section ref={ref} className="relative overflow-hidden bg-[#E9E6D8] py-20 sm:py-28 md:py-40" aria-labelledby="featured-title">
       {/* oversized Korean watermark */}
       <motion.p
         aria-hidden
@@ -46,7 +46,6 @@ export function FeaturedDrink() {
           <Reveal>
             <p className="eyebrow flex items-center gap-3">
               <span className="font-serif text-sm normal-case tracking-normal text-espresso/50">04</span>
-              <span className="h-px w-8 bg-espresso/30" aria-hidden />
               This season
             </p>
           </Reveal>
@@ -62,7 +61,7 @@ export function FeaturedDrink() {
               <dl className="mt-10 grid max-w-md grid-cols-3 border-y border-espresso/15">
                 {item.notes.map((n, i) => (
                   <div key={n} className={i > 0 ? "border-l border-espresso/15 py-5 pl-4" : "py-5"}>
-                    <dt className="text-[0.62rem] uppercase tracking-[0.18em] text-espresso/50">Note 0{i + 1}</dt>
+                    <dt className="text-xs text-espresso/50">{["First sip", "Then", "Finish"][i] ?? "And"}</dt>
                     <dd className="mt-1.5 font-serif text-lg text-espresso">{n}</dd>
                   </div>
                 ))}
@@ -95,7 +94,7 @@ export function FeaturedDrink() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 1.5 }}
-                    className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-ivory/80 px-4 py-2 text-[0.66rem] uppercase tracking-[0.18em] text-espresso/70"
+                    className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-ivory/80 px-4 py-2 text-xs text-espresso/70"
                   >
                     Drag to turn the cup
                   </motion.p>

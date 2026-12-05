@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { signatureItems, itemImage } from "@/data/menu";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SmartImage } from "@/components/ui/SmartImage";
@@ -15,7 +15,7 @@ export function SignatureDrinks() {
   const items = signatureItems.filter((i) => i.category !== "desserts").slice(0, 4);
 
   return (
-    <section className="relative bg-oat/45 py-28 md:py-40" aria-labelledby="signatures">
+    <section className="relative bg-oat/45 py-20 sm:py-28 md:py-40" aria-labelledby="signatures">
       <div className="container">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
           <SectionHeading index="02" eyebrow="Signatures" title="Made slowly. Remembered fondly." korean="시그니처" />
@@ -61,7 +61,7 @@ export function SignatureDrinks() {
                     </h3>
                     {item.korean && <p lang="ko" className="mt-1 text-sm text-espresso/50">{item.korean}</p>}
                   </div>
-                  <span className="mt-1.5 whitespace-nowrap text-xs uppercase tracking-[0.14em] text-espresso/60">
+                  <span className="mt-1.5 whitespace-nowrap text-xs text-espresso/60">
                     {formatPrice(item.price)}
                   </span>
                 </div>

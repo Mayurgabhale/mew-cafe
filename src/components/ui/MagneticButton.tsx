@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { useRef, type ReactNode, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +45,7 @@ export function MagneticButton({
   const reset = () => { x.set(0); y.set(0); };
 
   const cls = cn(
-    "group relative inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden rounded-full px-7 text-[0.82rem] font-semibold uppercase tracking-[0.14em] transition-colors duration-500 ease-silk",
+    "group relative inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden rounded-full px-7 text-[0.92rem] font-semibold transition-colors duration-500 ease-silk",
     styles[variant],
     disabled && "pointer-events-none opacity-50",
     className,
@@ -70,7 +70,17 @@ export function MagneticButton({
   }
 
   return (
-    <motion.span ref={ref} onMouseMove={onMove} onMouseLeave={reset} style={{ x, y }} className="inline-block" data-cursor="magnet">
+    <motion.span
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={reset}
+      style={{ x, y }}
+      // a small press-in so taps on phones feel acknowledged
+      whileTap={disabled ? undefined : { scale: 0.96 }}
+      transition={{ type: "spring", stiffness: 500, damping: 28 }}
+      className="inline-block"
+      data-cursor="magnet"
+    >
       {el}
     </motion.span>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "motion/react";
 import { useRef } from "react";
 import { Reveal, SplitText } from "@/components/ui/Reveal";
 import { SmartImage } from "@/components/ui/SmartImage";
@@ -21,7 +21,6 @@ export function Intro() {
           <Reveal>
             <p className="eyebrow flex items-center gap-3">
               <span className="font-serif text-sm normal-case tracking-normal text-espresso/50">01</span>
-              <span className="h-px w-8 bg-espresso/30" aria-hidden />
               Welcome
             </p>
           </Reveal>
@@ -54,7 +53,7 @@ export function Intro() {
               ].map(([a, b]) => (
                 <div key={a}>
                   <dt className="font-serif text-2xl text-espresso">{a}</dt>
-                  <dd className="mt-1 text-xs uppercase tracking-[0.14em] text-espresso/60">{b}</dd>
+                  <dd className="mt-1 text-xs text-espresso/60">{b}</dd>
                 </div>
               ))}
             </dl>

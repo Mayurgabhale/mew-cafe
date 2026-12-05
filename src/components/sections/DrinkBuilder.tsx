@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import {
   bases, drinkName, ices, layersFor, milks, sweetLabel, toppings,
@@ -108,7 +108,7 @@ export function DrinkBuilder() {
   };
 
   return (
-    <section id="build" className="relative overflow-hidden bg-[#EFE6D8] py-28 md:py-40" aria-labelledby="build-title">
+    <section id="build" className="relative overflow-hidden bg-[#EFE6D8] py-20 sm:py-28 md:py-40" aria-labelledby="build-title">
       <div className="container">
         <SectionHeading
           index="✦"
@@ -134,7 +134,7 @@ export function DrinkBuilder() {
                 </HandNote>
               </motion.div>
             </AnimatePresence>
-            {can3D && <p className="absolute right-2 top-2 text-[0.62rem] uppercase tracking-[0.16em] text-espresso/50">Drag to turn the glass</p>}
+            {can3D && <p className="absolute right-2 top-2 text-xs text-espresso/50">Drag to turn the glass</p>}
           </div>
 
           <div className="space-y-7 lg:col-span-6">
@@ -144,7 +144,7 @@ export function DrinkBuilder() {
             {recipe.temp === "iced" && <Options<IceId> label="Ice" value={recipe.ice} options={ices} onChange={(v) => set("ice", v)} />}
             <Options<ToppingId> label="Topping" value={recipe.topping} options={toppings} onChange={(v) => set("topping", v)} />
             <label className="block">
-              <span className="eyebrow">Sweetness · {sweetLabel(recipe.sweet)}</span>
+              <span className="eyebrow">Sweetness: {sweetLabel(recipe.sweet)}</span>
               <input
                 type="range"
                 min={0}

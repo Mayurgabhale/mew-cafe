@@ -4,10 +4,11 @@ import * as THREE from "three";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, PerformanceMonitor, Sky, SoftShadows, Stars } from "@react-three/drei";
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
+import { Bloom, EffectComposer, N8AO, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { BlendFunction, ToneMappingMode } from "postprocessing";
+import { ExploreControls } from "./ExploreControls";
 import { loadSkyHDRI, upgradeTextures } from "./realism";
-import type { MotionValue } from "framer-motion";
+import type { MotionValue } from "motion/react";
 import { Exterior } from "./Exterior";
 import { InteriorRoom } from "./InteriorRoom";
 
@@ -25,8 +26,8 @@ import { InteriorRoom } from "./InteriorRoom";
           right, bulbs and rattan overhead
 */
 const POS: [number, number, number][] = [
-  [0.5, 1.05, 7.6],
-  [0.3, 1.2, 5.0],
+  [0, 1.2, 7.4],
+  [0.15, 1.25, 5.0],
   [0, 1.45, 2.6],
   [0, 1.6, 0.6],
   [-0.85, 1.6, -1.1],
@@ -36,8 +37,8 @@ const POS: [number, number, number][] = [
   [-0.3, 1.5, -9.5],
 ];
 const LOOK: [number, number, number][] = [
-  [0.5, 1.55, 0],
-  [0.1, 1.8, 0],
+  [0, 1.85, 0],
+  [0.05, 1.85, 0],
   [0, 1.75, -2],
   [-0.3, 1.6, -4.5],
   [0.6, 1.5, -2.8],
@@ -63,6 +64,14 @@ function Rig({ scroll, smoothed }: { scroll: MotionValue<number>; smoothed: Reac
     const t = THREE.MathUtils.clamp(smoothed.current, 0, 1);
     pos.getPoint(t, p);
     look.getPoint(t, l);
+    // tall phone screens see less width — step back a little while still on the street
+    const aspect = state.size.width / state.size.height;
+    if (aspect < 1) {
+      const street = 1 - THREE.MathUtils.smoothstep(t, 0.04, 0.2);
+      p.z += (1 - aspect) * 4.2 * street;
+      // tilt down a touch so the café fills the top of a tall screen (title card sits on the pavement)
+      l.y -= (1 - aspect) * 1.9 * street;
+    }
 
     // gentle breathing + look-around with the mouse ("explore" the room)
     const time = state.clock.elapsedTime;
@@ -81,8 +90,8 @@ type Phase = "morning" | "afternoon" | "golden" | "night";
 
 // Sky colour outside/inside, sun strength + colour, and extra warm interior light per phase.
 const LOOKS: Record<Phase, { out: string; inn: string; sun: number; sunColor: string; hemi: number; warm: number; exposure: number; env: number }> = {
-  morning: { out: "#EAE4D8", inn: "#DCCDB6", sun: 2.6, sunColor: "#FFE9CC", hemi: 0.7, warm: 2, exposure: 1.1, env: 0.4 },
-  afternoon: { out: "#E8E1D4", inn: "#D9C7AE", sun: 2.4, sunColor: "#FFE6C4", hemi: 0.65, warm: 2, exposure: 1.08, env: 0.35 },
+  morning: { out: "#EAE4D8", inn: "#DCCDB6", sun: 2.6, sunColor: "#FFDDAE", hemi: 0.7, warm: 2, exposure: 1.1, env: 0.4 },
+  afternoon: { out: "#E8E1D4", inn: "#D9C7AE", sun: 2.4, sunColor: "#FFD9A6", hemi: 0.65, warm: 2, exposure: 1.08, env: 0.35 },
   golden: { out: "#E7C79F", inn: "#D2B48E", sun: 2.3, sunColor: "#FFB870", hemi: 0.45, warm: 5, exposure: 1.05, env: 0.3 },
   night: { out: "#141A28", inn: "#2B2119", sun: 0.25, sunColor: "#9FB4FF", hemi: 0.14, warm: 14, exposure: 1.15, env: 0.08 },
 };
@@ -96,7 +105,7 @@ const SUN: Record<Phase, [number, number, number]> = {
 };
 
 /** Sky, sun and room light follow the café's time of day (and warm up as we go inside). */
-function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<number>; phase: Phase }) {
+function Atmosphere({ smoothed, phase, lite = false }: { smoothed: React.MutableRefObject<number>; phase: Phase; lite?: boolean }) {
   const { scene, gl } = useThree();
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
@@ -109,6 +118,10 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
   const curSun = useMemo(() => new THREE.Color(LOOKS.afternoon.sunColor), []);
   const tmpSun = useMemo(() => new THREE.Color(), []);
   const level = useRef({ sun: 2.6, hemi: 0.75, warm: 0, exposure: 1.08, env: 0.85 });
+  const hemiSky = useMemo(() => new THREE.Color("#FFEBD2"), []);
+  const hemiGround = useMemo(() => new THREE.Color("#9C7A58"), []);
+  const hemiWarm = useMemo(() => new THREE.Color("#FFD29A"), []);
+  const hemiWarmGround = useMemo(() => new THREE.Color("#8A5530"), []);
 
   useFrame((_, dt) => {
     const L = LOOKS[phase];
@@ -131,10 +144,15 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
       sun.current.intensity = lv.sun * (1 - k * 0.5);
       sun.current.color.copy(curSun);
     }
-    if (hemi.current) hemi.current.intensity = lv.hemi * (1 - k * 0.3);
+    if (hemi.current) {
+      hemi.current.intensity = lv.hemi * (1 - k * 0.35);
+      // inside, the "sky" fill turns into warm room light bouncing off wood and plaster
+      hemi.current.color.copy(hemiSky).lerp(hemiWarm, k);
+      hemi.current.groundColor.copy(hemiGround).lerp(hemiWarmGround, k);
+    }
     if (warmA.current) warmA.current.intensity = lv.warm;
     if (warmB.current) warmB.current.intensity = lv.warm;
-    gl.toneMappingExposure = lv.exposure;
+    gl.toneMappingExposure = lv.exposure * (1 + k * 0.06); // a touch brighter and golden inside
   });
 
   return (
@@ -148,7 +166,7 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
         mieCoefficient={0.006}
         mieDirectionalG={0.86}
       />
-      {phase === "night" && <Stars radius={60} depth={8} count={2500} factor={2.2} saturation={0} fade speed={0.4} />}
+      {phase === "night" && <Stars radius={60} depth={8} count={lite ? 900 : 2500} factor={2.2} saturation={0} fade speed={0.4} />}
       <hemisphereLight ref={hemi} args={["#FFEBD2", "#9C7A58", 0.7]} />
       <ambientLight intensity={0.18} color="#FFE6C7" />
       {/* extra bulb warmth for golden hour / night */}
@@ -160,7 +178,7 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
         intensity={2.6}
         color="#FFF0DA"
         castShadow
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={lite ? [1024, 1024] : [2048, 2048]}
         shadow-bias={-0.0005}
         shadow-normalBias={0.03}
         shadow-camera-left={-10}
@@ -174,12 +192,31 @@ function Atmosphere({ smoothed, phase }: { smoothed: React.MutableRefObject<numb
   );
 }
 
+/** Keeps roughly the same sideways view on portrait phones as on a laptop (within reason). */
+function AdaptFov() {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  useEffect(() => {
+    const aspect = size.width / size.height;
+    const base = 52;
+    let fov = base;
+    if (aspect < 1.3) {
+      // match a 1.3-aspect horizontal view, capped so it doesn't turn fish-eye
+      const h = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * 1.3);
+      fov = Math.min(74, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / aspect)));
+    }
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }, [camera, size]);
+  return null;
+}
+
 /** Streams the scanned textures + sky HDRI in after the first frame. */
-function Realism() {
+function Realism({ lite = false }: { lite?: boolean }) {
   const { gl, scene } = useThree();
   useEffect(() => {
     const id = window.setTimeout(() => {
-      upgradeTextures(gl.capabilities.getMaxAnisotropy());
+      upgradeTextures(lite ? 2 : gl.capabilities.getMaxAnisotropy(), lite);
       loadSkyHDRI()
         .then((t) => {
           scene.environment = t;
@@ -187,12 +224,12 @@ function Realism() {
         .catch(() => {});
     }, 400);
     return () => clearTimeout(id);
-  }, [gl, scene]);
+  }, [gl, scene, lite]);
   return null;
 }
 
 /** Camera-like finish: ambient occlusion, glowing bulbs/neon, vignette, filmic tone. */
-function Effects() {
+function Effects({ lite = false }: { lite?: boolean }) {
   const { gl } = useThree();
   useEffect(() => {
     const prev = gl.toneMapping;
@@ -202,24 +239,114 @@ function Effects() {
     };
   }, [gl]);
   return (
-    <EffectComposer multisampling={4} enableNormalPass={false}>
-      <N8AO aoRadius={0.9} intensity={3.4} distanceFalloff={0.8} quality="medium" />
-      <Bloom mipmapBlur intensity={0.75} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
-      <Vignette offset={0.28} darkness={0.5} />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-    </EffectComposer>
+    // phones get the effects that matter most — soft contact shading (AO) at half
+    // resolution and the bulb glow — and skip MSAA and film grain
+    lite ? (
+      <EffectComposer multisampling={0} enableNormalPass={false}>
+        <N8AO aoRadius={0.9} intensity={2.6} distanceFalloff={0.8} quality="performance" halfRes />
+        <Bloom mipmapBlur intensity={0.6} luminanceThreshold={0.8} luminanceSmoothing={0.2} />
+        <Vignette offset={0.28} darkness={0.48} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      </EffectComposer>
+    ) : (
+      <EffectComposer multisampling={4} enableNormalPass={false}>
+        <N8AO aoRadius={0.9} intensity={3.4} distanceFalloff={0.8} quality="medium" />
+        <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.8} luminanceSmoothing={0.2} />
+        <Vignette offset={0.28} darkness={0.48} />
+        <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.2} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      </EffectComposer>
+    )
   );
+}
+
+/**
+ * Photo mode: on a `mew:photo` window event, re-renders the current view at ~4K
+ * (long edge 3840px, effects included, page UI excluded), saves it as a PNG and
+ * drops back to normal quality. Fires `mew:photo-done` when finished.
+ */
+function PhotoCapture({ hq, setDpr }: { hq: boolean; setDpr: (d: number) => void }) {
+  const gl = useThree((s) => s.gl);
+  const size = useThree((s) => s.size);
+  const [shot, setShot] = useState<null | { restore: number }>(null);
+
+  useEffect(() => {
+    const on = () => {
+      if (shot) return;
+      const longEdge = Math.max(size.width, size.height);
+      const maxBuf = gl.capabilities.maxTextureSize || 4096;
+      const target = Math.min(3, maxBuf / longEdge, 3840 / longEdge);
+      setShot({ restore: gl.getPixelRatio() });
+      setDpr(Math.max(gl.getPixelRatio(), target));
+    };
+    window.addEventListener("mew:photo", on);
+    return () => window.removeEventListener("mew:photo", on);
+  }, [gl, size, shot, setDpr]);
+
+  return shot ? <CaptureFrame hq={hq} restore={shot.restore} done={() => { setDpr(shot.restore); setShot(null); }} /> : null;
+}
+
+/** Mounted only for the few frames of a capture. Runs after the effects pass. */
+function CaptureFrame({ hq, restore, done }: { hq: boolean; restore: number; done: () => void }) {
+  const frames = useRef(0);
+  const finished = useRef(false);
+  const setSize = useThree((s) => s.setSize);
+  const size = useThree((s) => s.size);
+  void restore;
+
+  useFrame((state) => {
+    if (finished.current) return;
+    frames.current++;
+    // frame 2: nudge the size so the effects composer re-allocates at the new resolution
+    if (frames.current === 2) setSize(size.width, size.height, size.top, size.left);
+    if (frames.current < 6) {
+      if (!hq) state.gl.render(state.scene, state.camera);
+      return;
+    }
+    if (!hq) state.gl.render(state.scene, state.camera);
+    finished.current = true;
+    const fail = () => {
+      done();
+      window.dispatchEvent(new CustomEvent("mew:photo-done", { detail: { ok: false } }));
+    };
+    // toBlob copies the drawing buffer synchronously, so this frame's pixels are captured
+    try {
+    state.gl.domElement.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const t = new Date();
+        const stamp = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}-${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}${String(t.getSeconds()).padStart(2, "0")}`;
+        a.href = url;
+        a.download = `mew-cafe-${stamp}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      done();
+      requestAnimationFrame(() => setSize(size.width, size.height, size.top, size.left));
+      window.dispatchEvent(new CustomEvent("mew:photo-done", { detail: { ok: !!blob } }));
+    }, "image/png");
+    } catch {
+      fail();
+    }
+  }, 10);
+  return null;
 }
 
 export default function WalkthroughScene({
   scroll,
   active = true,
   phase = "afternoon",
+  exploring = false,
+  lite = false,
   onReady,
-}: { scroll: MotionValue<number>; active?: boolean; phase?: Phase; onReady?: () => void }) {
+}: { scroll: MotionValue<number>; active?: boolean; phase?: Phase; exploring?: boolean; lite?: boolean; onReady?: () => void }) {
   const smoothed = useRef(0);
-  const [dpr, setDpr] = useState(() => (typeof window === "undefined" ? 1.5 : Math.min(2, window.devicePixelRatio || 1.5)));
-  const [hq, setHq] = useState(true); // effects switch off automatically on slow GPUs
+  // phones ("lite"): fewer pixels, no post-effects, smaller shadows, 1k textures
+  const maxDpr = 2;
+  const [dpr, setDpr] = useState(() => (typeof window === "undefined" ? 1.25 : Math.min(maxDpr, window.devicePixelRatio || 1.5)));
+  const [hq, setHq] = useState(true); // effects switch off automatically on slow GPUs / phones
+  const shadowRes = lite ? 512 : 1024;
 
   return (
     <Canvas
@@ -238,14 +365,15 @@ export default function WalkthroughScene({
       aria-hidden
     >
       <PerformanceMonitor
-        onDecline={() => setDpr(1.25)}
-        onIncline={() => setDpr(Math.min(2, window.devicePixelRatio || 1.5))}
+        onDecline={() => setDpr(lite ? 1.5 : 1.25)}
+        onIncline={() => setDpr(Math.min(maxDpr, window.devicePixelRatio || 1.5))}
         flipflops={3}
         onFallback={() => setHq(false)}
       />
-      <SoftShadows size={22} samples={12} focus={0.6} />
-      <Realism />
-      <Atmosphere smoothed={smoothed} phase={phase} />
+      {!lite && <SoftShadows size={22} samples={12} focus={0.6} />}
+      <Realism lite={lite} />
+      <AdaptFov />
+      <Atmosphere smoothed={smoothed} phase={phase} lite={lite} />
       <Suspense fallback={null}>
         <Environment resolution={128} frames={1}>
           <Lightformer form="rect" intensity={2} color="#FFF1DE" position={[-5, 4, 5]} scale={[6, 4, 1]} />
@@ -256,12 +384,16 @@ export default function WalkthroughScene({
 
       <Exterior progress={smoothed} />
       {/* contact shadows ground the boards, pots and planters on the pavement + stone base */}
-      <ContactShadows position={[0, -0.535, 2.4]} scale={[13, 5]} resolution={1024} opacity={0.55} blur={2.4} far={1.6} frames={40} color="#2A1D15" />
-      <ContactShadows position={[0, 0.006, 0.7]} scale={[9.6, 1.3]} resolution={1024} opacity={0.5} blur={2} far={1.2} frames={40} color="#2A1D15" />
-      <InteriorRoom />
+      {/* soft grounding shadows — rendered by a depth pass, so they add no lights
+          (each shadow-casting light costs a texture slot; many laptop GPUs only have 16) */}
+      <ContactShadows position={[0, -0.535, 3]} scale={[18, 8]} resolution={shadowRes} opacity={0.55} blur={2.6} far={2.2} frames={60} color="#3A2416" />
+      <ContactShadows position={[0, 0.004, -5.5]} scale={[9, 10]} resolution={shadowRes} opacity={0.5} blur={2.4} far={2} frames={60} color="#2A1D15" />
+      <ContactShadows position={[0, 0.006, 0.7]} scale={[9.6, 1.3]} resolution={shadowRes} opacity={0.5} blur={2} far={1.2} frames={40} color="#2A1D15" />
+      <InteriorRoom lite={lite} />
 
-      <Rig scroll={scroll} smoothed={smoothed} />
-      {hq && <Effects />}
+      {exploring ? <ExploreControls /> : <Rig scroll={scroll} smoothed={smoothed} />}
+      {hq && <Effects lite={lite} />}
+      <PhotoCapture hq={hq} setDpr={setDpr} />
     </Canvas>
   );
 }

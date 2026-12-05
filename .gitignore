@@ -4,3 +4,14 @@ out
 .env*.local
 *.tsbuildinfo
 .DS_Store
+/out/
+.api-parked/
+
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+.api-parked/

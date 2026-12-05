@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useMemo, useState, useRef, type KeyboardEvent } from "react";
 import { categories, menu, type CategoryId } from "@/data/menu";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -8,7 +8,7 @@ import { useProductDialog } from "@/components/ui/ProductDialog";
 import { cn, formatPrice } from "@/lib/utils";
 import { BulbString, HandNote } from "@/components/decor/Decor";
 
-/** 04 — Full menu with accessible category tabs and animated transitions. */
+/** Full menu with accessible category tabs and animated transitions. */
 export function MenuSection({ standalone = false }: { standalone?: boolean }) {
   const [active, setActive] = useState<CategoryId>("coffee");
   const { open } = useProductDialog();
@@ -57,7 +57,7 @@ export function MenuSection({ standalone = false }: { standalone?: boolean }) {
                   onClick={() => setActive(c.id)}
                   onKeyDown={(e) => onKey(e, i)}
                   className={cn(
-                    "relative shrink-0 rounded-full px-5 py-2.5 text-[0.78rem] font-semibold uppercase tracking-[0.14em] transition-colors duration-500",
+                    "relative shrink-0 rounded-full px-5 py-2.5 text-[0.92rem] font-semibold transition-colors duration-500",
                     selected ? "text-ivory" : "text-espresso/70 hover:text-espresso",
                   )}
                 >
@@ -122,21 +122,26 @@ export function MenuSection({ standalone = false }: { standalone?: boolean }) {
                     <button
                       type="button"
                       onClick={() => open(item)}
+                      aria-haspopup="dialog"
                       className="group grid w-full grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-6 text-left transition-colors duration-500 hover:bg-oat/30 md:px-4"
-                      aria-label={`${item.name} — view details`}
+                      aria-label={`${item.name}, view details`}
                     >
                       <span className="flex flex-wrap items-baseline gap-x-3">
-                        <span className="font-serif text-[1.45rem] text-espresso transition-transform duration-500 ease-silk group-hover:translate-x-1">
+                        <motion.span
+                          layoutId={`dish-${item.slug}`}
+                          layout="position"
+                          className="font-serif text-[1.45rem] text-espresso"
+                        >
                           {item.name}
-                        </span>
+                        </motion.span>
                         {item.korean && <span lang="ko" className="text-sm text-espresso/45">{item.korean}</span>}
                         {item.signature && (
-                          <span className="rounded-full bg-sage/25 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-sage-ink">
+                          <span className="rounded-full bg-sage/25 px-2 py-0.5 text-xs font-semibold text-sage-ink">
                             Signature
                           </span>
                         )}
                       </span>
-                      <span className="whitespace-nowrap text-xs uppercase tracking-[0.14em] text-espresso/60">{formatPrice(item.price)}</span>
+                      <span className="whitespace-nowrap text-xs text-espresso/60">{formatPrice(item.price)}</span>
                       <span className="col-span-2 max-w-xl text-sm leading-relaxed text-charcoal-soft">
                         {item.description}
                         {item.serve && <span className="ml-2 text-espresso/50">· {item.serve}</span>}

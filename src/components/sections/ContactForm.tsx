@@ -1,10 +1,15 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
-import { cn } from "@/lib/utils";
+import { cn, whatsappLink } from "@/lib/utils";
+import { site } from "@/config/site";
 import { MagneticButton, Arrow } from "@/components/ui/MagneticButton";
 import { validateContact, type ContactErrors, type ContactInput } from "@/lib/validation";
+
+// Static hosting (e.g. GoDaddy shared hosting) has no server, so the form hands the
+// message to WhatsApp or email instead of posting to /api/contact.
+const STATIC = process.env.NEXT_PUBLIC_STATIC_EXPORT === "1";
 
 const empty: ContactInput = { name: "", email: "", phone: "", topic: "General", message: "", company: "" };
 
@@ -35,6 +40,31 @@ export function ContactForm() {
       return;
     }
     setStatus("sending");
+    const done = () => {
+      setStatus("sent");
+      setValues(empty);
+      setTouched({});
+    };
+    // Opens WhatsApp (or the visitor's email app) with the message filled in.
+    const handOff = () => {
+      const text = `Hi ${site.name}! I'm ${values.name.trim()}${values.phone?.trim() ? ` (${values.phone.trim()})` : ""}.\n${values.message.trim()}`;
+      const wa = whatsappLink(text);
+      if (wa) {
+        window.open(wa, "_blank", "noopener");
+        return true;
+      }
+      if (site.email) {
+        const subject = `${values.topic || "Hello"} from the ${site.name} website`;
+        window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${text}\n\nReply to: ${values.email.trim()}`)}`;
+        return true;
+      }
+      return false;
+    };
+    if (STATIC) {
+      if (handOff()) done();
+      else setStatus("error");
+      return;
+    }
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -42,11 +72,10 @@ export function ContactForm() {
         body: JSON.stringify(values),
       });
       if (!res.ok) throw new Error(String(res.status));
-      setStatus("sent");
-      setValues(empty);
-      setTouched({});
+      done();
     } catch {
-      setStatus("error");
+      if (handOff()) done();
+      else setStatus("error");
     }
   };
 
@@ -81,7 +110,7 @@ export function ContactForm() {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="py-10" role="status">
         <p className="font-serif text-3xl text-espresso">Thank you — message received.</p>
         <p className="mt-3 text-charcoal-soft">We&apos;ll get back to you soon. 고마워요.</p>
-        <button onClick={() => setStatus("idle")} className="link-underline mt-8 text-sm uppercase tracking-[0.14em] text-espresso">
+        <button onClick={() => setStatus("idle")} className="link-underline mt-8 text-sm text-espresso">
           Send another
         </button>
       </motion.div>

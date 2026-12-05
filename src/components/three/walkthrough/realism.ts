@@ -29,6 +29,8 @@ type MatKey = keyof ReturnType<typeof mats>;
 
 interface TexSet {
   id: string;
+  /** other Poly Haven ids to try if the first isn't reachable */
+  alt?: string[];
   /** shared materials that use this texture, with tint + tiling */
   targets: { key: MatKey; color?: string; repeat: [number, number]; normalScale?: number }[];
 }
@@ -37,11 +39,16 @@ const SETS: TexSet[] = [
   {
     id: "red_brick_03",
     targets: [
-      { key: "brick", repeat: [3, 1.2], normalScale: 1.9 },
+      { key: "brick", repeat: [3, 1.2], normalScale: 2.3 },
       { key: "brickFacade", repeat: [1.6, 0.45], normalScale: 1.9 },
     ],
   },
-  { id: "concrete_floor_02", targets: [{ key: "floor", repeat: [3, 4], color: "#e8e0d4" }] },
+  // warm worn planks underfoot (was grey concrete) — golden light reads much cosier on wood
+  {
+    id: "wood_floor_worn",
+    alt: ["laminate_floor_02", "wood_floor"],
+    targets: [{ key: "floor", repeat: [3, 4], color: "#f1d8b8", normalScale: 1.35 }],
+  },
   {
     id: "painted_plaster_wall",
     targets: [
@@ -52,17 +59,17 @@ const SETS: TexSet[] = [
   {
     id: "wood_table_001",
     targets: [
-      { key: "tableTop", repeat: [1, 2] },
-      { key: "darkWood", repeat: [1, 1], color: "#d0a47e" },
-      { key: "beam", repeat: [3, 0.5], color: "#c4976f" },
-      { key: "ceiling", repeat: [3, 4], color: "#a57c5c" },
+      { key: "tableTop", repeat: [1, 2], normalScale: 1.6 },
+      { key: "darkWood", repeat: [1, 1], color: "#94684a", normalScale: 1.6 },
+      { key: "beam", repeat: [3, 0.5], color: "#86603f", normalScale: 1.6 },
+      { key: "ceiling", repeat: [3, 4], color: "#a57c5c", normalScale: 1.6 },
       { key: "birch", repeat: [0.6, 0.6], color: "#f5e6cf" },
-      { key: "boards", repeat: [4, 1], color: "#d6ab84" },
+      { key: "boards", repeat: [4, 1], color: "#8a6142", normalScale: 1.6 },
       { key: "oak", repeat: [1, 1], color: "#ecd0ab" },
     ],
   },
   { id: "large_sandstone_blocks_01", targets: [{ key: "stone", repeat: [2, 0.6], color: "#fbf5ec" }] },
-  { id: "square_pavers", targets: [{ key: "street", repeat: [14, 7], color: "#f6f0e8" }] },
+  { id: "herringbone_brick", targets: [{ key: "street", repeat: [20, 10], color: "#ecdfd3" }] },
 ];
 
 const texLoader = new THREE.TextureLoader();
@@ -75,13 +82,13 @@ function loadTex(url: string) {
 let texturesStarted = false;
 
 /** Streams the scanned textures in and patches the shared materials. */
-export function upgradeTextures(maxAnisotropy = 8) {
+export function upgradeTextures(maxAnisotropy = 8, lite = false) {
   if (texturesStarted) return;
   texturesStarted = true;
   const m = mats();
   SETS.forEach(async (set) => {
-    const load = (res: string) => {
-      const base = `${PH}/Textures/jpg/${res}/${set.id}/${set.id}`;
+    const loadId = (id: string, res: string) => {
+      const base = `${PH}/Textures/jpg/${res}/${id}/${id}`;
       return Promise.all([
         loadTex(`${base}_diff_${res}.jpg`),
         loadTex(`${base}_nor_gl_${res}.jpg`),
@@ -89,9 +96,16 @@ export function upgradeTextures(maxAnisotropy = 8) {
         loadTex(`${base}_arm_${res}.jpg`).catch(() => loadTex(`${base}_rough_${res}.jpg`)),
       ]);
     };
+    // try the main id, then any alternates, until one loads
+    const load = (res: string) =>
+      [set.id, ...(set.alt ?? [])].reduce<Promise<THREE.Texture[]>>(
+        (p, id) => p.catch(() => loadId(id, res)),
+        Promise.reject(new Error("start")),
+      );
     try {
       // 2k scans for crisp close-ups; fall back to 1k if 2k isn't reachable
-      const [diff, nor, rough] = await load("2k").catch(() => load("1k"));
+      // phones: 1k only (a quarter of the download and GPU memory)
+      const [diff, nor, rough] = await (lite ? load("1k") : load("2k").catch(() => load("1k")));
       diff.colorSpace = THREE.SRGBColorSpace;
       set.targets.forEach((t) => {
         const mat = m[t.key] as THREE.MeshStandardMaterial;
@@ -114,6 +128,7 @@ export function upgradeTextures(maxAnisotropy = 8) {
         mat.color.set(t.color ?? "#ffffff");
         mat.needsUpdate = true;
       });
+      window.dispatchEvent(new CustomEvent("mew:textures", { detail: set.id }));
     } catch {
       /* blocked or offline — keep the procedural material */
     }

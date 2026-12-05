@@ -13,7 +13,7 @@ export function Visit({ standalone = false }: { standalone?: boolean }) {
   const wa = whatsappLink();
 
   return (
-    <section id="visit" className={standalone ? "pb-32 pt-6" : "scroll-mt-20 py-28 md:py-40"} aria-labelledby="visit-title">
+    <section id="visit" className={standalone ? "pb-32 pt-6" : "scroll-mt-20 py-20 sm:py-28 md:py-40"} aria-labelledby="visit-title">
       <div className="container">
         {!standalone && (
           <SectionHeading index="08" eyebrow="Visit Us" title="Come for a cup. Stay for the light." korean="오시는 길" />
@@ -68,14 +68,14 @@ export function Visit({ standalone = false }: { standalone?: boolean }) {
                   )}
                 </Row>
                 <Row term="Phone">
-                  {site.phone ? <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="link-underline">{site.phone}</a> : <Placeholder>Phone number</Placeholder>}
+                  {site.phone ? <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hit-area link-underline">{site.phone}</a> : <Placeholder>Phone number</Placeholder>}
                 </Row>
                 <Row term="Email">
-                  {site.email ? <a href={`mailto:${site.email}`} className="link-underline">{site.email}</a> : <Placeholder>Email address</Placeholder>}
+                  {site.email ? <a href={`mailto:${site.email}`} className="hit-area link-underline">{site.email}</a> : <Placeholder>Email address</Placeholder>}
                 </Row>
                 <Row term="Instagram">
                   {site.instagram.url ? (
-                    <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" className="link-underline">{site.instagram.handle ?? "Instagram"}</a>
+                    <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" className="hit-area link-underline">{site.instagram.handle ?? "Instagram"}</a>
                   ) : (
                     <Placeholder>Instagram handle</Placeholder>
                   )}
@@ -115,7 +115,7 @@ export function Visit({ standalone = false }: { standalone?: boolean }) {
 function Row({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[7rem_1fr] gap-4 py-5 text-[0.98rem] text-charcoal">
-      <dt className="pt-0.5 text-xs uppercase tracking-[0.16em] text-espresso/55">{term}</dt>
+      <dt className="pt-0.5 text-xs text-espresso/55">{term}</dt>
       <dd>{children}</dd>
     </div>
   );

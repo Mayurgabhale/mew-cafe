@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import { Reveal, SplitText } from "@/components/ui/Reveal";
 import { SmartImage } from "@/components/ui/SmartImage";
@@ -57,7 +57,6 @@ export function Story({ standalone = false }: { standalone?: boolean }) {
               <Reveal>
                 <p className="eyebrow flex items-center gap-3">
                   <span className="font-serif text-sm normal-case tracking-normal text-espresso/50">07</span>
-                  <span className="h-px w-8 bg-espresso/30" aria-hidden />
                   Our Story
                 </p>
               </Reveal>

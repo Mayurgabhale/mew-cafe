@@ -30,9 +30,9 @@ const config: Config = {
       },
       fontSize: {
         "display-xl": ["clamp(4.5rem, 16vw, 15rem)", { lineHeight: "0.82", letterSpacing: "-0.035em" }],
-        "display-lg": ["clamp(2.75rem, 7vw, 6.25rem)", { lineHeight: "0.95", letterSpacing: "-0.025em" }],
-        "display-md": ["clamp(2rem, 4.4vw, 3.75rem)", { lineHeight: "1.02", letterSpacing: "-0.02em" }],
-        eyebrow: ["0.72rem", { lineHeight: "1", letterSpacing: "0.22em" }],
+        "display-lg": ["clamp(2.4rem, 1.1rem + 5.2vw, 6.25rem)", { lineHeight: "0.95", letterSpacing: "-0.025em" }],
+        "display-md": ["clamp(1.7rem, 1.05rem + 2.7vw, 3.75rem)", { lineHeight: "1.02", letterSpacing: "-0.02em" }],
+        eyebrow: ["clamp(1rem, 0.92rem + 0.3vw, 1.15rem)", { lineHeight: "1.2", letterSpacing: "0" }],
       },
       boxShadow: {
         soft: "0 1px 2px rgba(41,38,34,0.04), 0 12px 32px -12px rgba(74,51,42,0.18)",

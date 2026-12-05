@@ -119,7 +119,7 @@ export function EdisonBulb({
 }
 
 /** Woven rattan dome pendant with a warm bulb inside. */
-export function RattanPendant({ position, radius = 0.42, cord = 3 }: { position: [number, number, number]; radius?: number; cord?: number }) {
+export function RattanPendant({ position, radius = 0.42, cord = 3, light = true }: { position: [number, number, number]; radius?: number; cord?: number; light?: boolean }) {
   const ref = useRef<THREE.Group>(null);
   const tex = useMemo(() => rattanTexture(), []);
   const glow = useMemo(() => glowTexture(), []);
@@ -149,8 +149,12 @@ export function RattanPendant({ position, radius = 0.42, cord = 3 }: { position:
               <meshBasicMaterial map={glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} opacity={0.6} />
             </mesh>
           </Billboard>
-          <primitive object={target} position={[0, -3, 0]} />
-          <spotLight position-y={0} angle={0.8} penumbra={0.9} intensity={6} distance={6} decay={2} color="#FFCB86" target={target} />
+          {light && (
+            <>
+              <primitive object={target} position={[0, -3, 0]} />
+              <spotLight position-y={0} angle={0.8} penumbra={0.9} intensity={6} distance={6} decay={2} color="#FFCB86" target={target} />
+            </>
+          )}
         </group>
       </group>
     </group>

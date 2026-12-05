@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValue, useSpring } from "framer-motion";
+import { motion, useMotionValue, useSpring } from "motion/react";
 import { useEffect, useState } from "react";
 
 /**
@@ -64,7 +64,7 @@ export function Cursor() {
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       >
         {mode === "view" && (
-          <span className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ivory">View</span>
+          <span className="text-xs font-semibold text-ivory">View</span>
         )}
       </motion.div>
     </div>

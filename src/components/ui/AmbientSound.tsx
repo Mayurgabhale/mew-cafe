@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -252,7 +252,7 @@ export function AmbientSound() {
             initial={{ opacity: 0, y: 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8 }}
-            className="w-72 rounded-[6px] bg-ivory/95 p-5 shadow-lift backdrop-blur-md"
+            className="glass w-[min(18rem,calc(100vw-2.5rem))] rounded-[14px] p-5"
             role="dialog"
             aria-label="Café sounds"
           >
@@ -274,7 +274,7 @@ export function AmbientSound() {
                 </li>
               ))}
             </ul>
-            <label className="mt-4 block text-xs uppercase tracking-[0.14em] text-espresso/60">
+            <label className="mt-4 block text-xs text-espresso/60">
               Volume
               <input
                 type="range"
@@ -290,11 +290,12 @@ export function AmbientSound() {
         )}
       </AnimatePresence>
 
-      <div className="flex items-center gap-2">
+      {/* one glass dock instead of two floating buttons */}
+      <div className="glass-chip flex items-center gap-1 rounded-full p-1">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="grid h-11 w-11 place-items-center rounded-full bg-ivory/90 text-espresso shadow-soft backdrop-blur transition hover:bg-ivory"
+          className="grid h-11 w-11 place-items-center rounded-full text-espresso transition hover:bg-white/50"
           aria-label="Sound settings"
           aria-expanded={open}
         >
@@ -310,8 +311,8 @@ export function AmbientSound() {
           onClick={toggle}
           aria-pressed={on}
           className={cn(
-            "flex h-11 items-center gap-3 rounded-full px-5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] shadow-soft backdrop-blur transition",
-            on ? "bg-espresso text-ivory" : "bg-ivory/90 text-espresso hover:bg-ivory",
+            "flex h-11 items-center gap-2.5 rounded-full px-4 text-[0.9rem] font-semibold transition sm:gap-3 sm:px-5",
+            on ? "bg-espresso text-ivory" : "text-espresso hover:bg-white/50",
           )}
         >
           <span className="flex h-4 items-end gap-[3px]" aria-hidden>

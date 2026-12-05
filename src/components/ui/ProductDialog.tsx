@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { categories, itemImage, type MenuItem } from "@/data/menu";
 import { formatPrice, whatsappLink } from "@/lib/utils";
@@ -17,6 +17,7 @@ export function ProductDialogProvider({ children }: { children: ReactNode }) {
   const lastFocus = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const lenis = useLenis();
+  const drag = useDragControls();
 
   const open = useCallback((i: MenuItem) => {
     lastFocus.current = document.activeElement as HTMLElement;
@@ -49,6 +50,11 @@ export function ProductDialogProvider({ children }: { children: ReactNode }) {
     };
   }, [item, close, lenis]);
 
+  // phones: pull the sheet down past ~a third of a thumb-length (or flick it) to close
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 120 || info.velocity.y > 600) close();
+  };
+
   const wa = item ? whatsappLink(`Hi MEW CAFÉ! I'd like to order: ${item.name}.`) : null;
   const category = item ? categories.find((c) => c.id === item.category) : null;
 
@@ -72,11 +78,25 @@ export function ProductDialogProvider({ children }: { children: ReactNode }) {
               aria-labelledby="product-title"
               data-lenis-prevent
               className="relative grid max-h-[92svh] w-full max-w-5xl overflow-y-auto rounded-t-[28px] bg-ivory shadow-lift md:grid-cols-[1.05fr_1fr] md:overflow-hidden md:rounded-[28px]"
-              initial={{ y: 60, opacity: 0, scale: 0.98 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 40, opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ y: 60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 60, opacity: 0 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              drag="y"
+              dragControls={drag}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={onDragEnd}
             >
+              {/* grab handle — only on the phone bottom sheet */}
+              <div
+                onPointerDown={(e) => drag.start(e)}
+                className="sticky top-0 z-20 -mb-6 flex h-6 cursor-grab touch-none justify-center pt-2.5 active:cursor-grabbing md:hidden"
+                aria-hidden
+              >
+                <span className="h-1 w-10 rounded-full bg-espresso/25" />
+              </div>
               <SmartImage
                 src={itemImage(item)}
                 alt={`${item.name} at MEW CAFÉ`}
@@ -86,7 +106,7 @@ export function ProductDialogProvider({ children }: { children: ReactNode }) {
               />
               <div className="flex flex-col p-7 md:p-12">
                 <div className="flex items-start justify-between gap-6">
-                  <p className="eyebrow">{category?.label}{item.serve ? ` · ${item.serve}` : ""}</p>
+                  <p className="eyebrow">{category?.label}{item.serve ? `, ${item.serve}` : ""}</p>
                   <button
                     data-autofocus
                     onClick={close}
@@ -96,7 +116,15 @@ export function ProductDialogProvider({ children }: { children: ReactNode }) {
                     <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                   </button>
                 </div>
-                <h3 id="product-title" className="mt-6 text-display-md text-espresso">{item.name}</h3>
+                {/* shares a layoutId with the dish name in the menu, so the name travels into the card */}
+                <motion.h3
+                  id="product-title"
+                  layoutId={`dish-${item.slug}`}
+                  layout="position"
+                  className="mt-6 text-display-md text-espresso"
+                >
+                  {item.name}
+                </motion.h3>
                 {item.korean && <p lang="ko" className="mt-2 font-serif text-lg text-espresso/60">{item.korean}</p>}
                 <p className="mt-6 max-w-md text-[1.02rem] leading-relaxed text-charcoal-soft">{item.description}</p>
 
@@ -108,7 +136,7 @@ export function ProductDialogProvider({ children }: { children: ReactNode }) {
                   </ul>
                 )}
                 {item.tags && (
-                  <p className="mt-5 text-xs uppercase tracking-[0.14em] text-sage-ink">{item.tags.join(" · ")}</p>
+                  <p className="mt-5 text-xs text-sage-ink">{item.tags.join(", ")}</p>
                 )}
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-5 border-t border-espresso/10 pt-7">

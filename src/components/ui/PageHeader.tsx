@@ -6,7 +6,6 @@ export function PageHeader({ eyebrow, title, korean, intro }: { eyebrow: string;
     <header className="container pb-16 pt-36 md:pb-24 md:pt-48">
       <Reveal>
         <p className="eyebrow flex items-center gap-3">
-          <span className="h-px w-8 bg-espresso/30" aria-hidden />
           {eyebrow}
         </p>
       </Reveal>

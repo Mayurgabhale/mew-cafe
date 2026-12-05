@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { MotionConfig } from "framer-motion";
+import { MotionConfig } from "motion/react";
 import { SmoothScroll } from "./SmoothScroll";
 import { ProductDialogProvider } from "@/components/ui/ProductDialog";
 import { TimeOfDayProvider } from "./TimeOfDay";

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 /** Route-level page transition: a soft rise and fade with an ivory veil. */
 export default function Template({ children }: { children: React.ReactNode }) {

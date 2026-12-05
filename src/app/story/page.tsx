@@ -24,14 +24,14 @@ export default function StoryPage() {
       <PageHeader eyebrow="Our Story" title="A little pause. A lot of comfort." korean="우리의 이야기" />
       <Story standalone />
       <Marquee items={["Slowness", "Warmth", "Care", "Comfort"]} />
-      <section className="container py-28 md:py-40" aria-labelledby="day-title">
+      <section className="container py-20 sm:py-28 md:py-40" aria-labelledby="day-title">
         <Reveal>
           <h2 id="day-title" className="text-display-md text-espresso">A day at MEW</h2>
         </Reveal>
         <ol className="mt-16 grid gap-px overflow-hidden rounded-[2px] bg-espresso/10 sm:grid-cols-2 lg:grid-cols-4">
           {day.map((d, i) => (
             <Reveal as="li" key={d.when} delay={i * 0.08} className="bg-ivory p-8">
-              <p className="eyebrow">{d.when} <span lang="ko" className="ml-2 normal-case tracking-normal text-espresso/45">{d.k}</span></p>
+              <p className="eyebrow">{d.when} <span lang="ko" className="ml-2 font-serif text-base text-espresso/45">{d.k}</span></p>
               <h3 className="mt-6 font-serif text-2xl text-espresso">{d.t}</h3>
               <p className="mt-3 text-sm leading-relaxed text-charcoal-soft">{d.d}</p>
             </Reveal>

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { site } from "@/config/site";
 import { SmartImage, type Tone } from "@/components/ui/SmartImage";
 import { Reveal } from "@/components/ui/Reveal";
@@ -30,13 +30,12 @@ function InstaIcon({ className }: { className?: string }) {
 export function InstaGrid() {
   const href = site.instagram.url;
   return (
-    <section className="py-24 md:py-32" aria-labelledby="insta-title">
+    <section className="py-16 sm:py-24 md:py-32" aria-labelledby="insta-title">
       <div className="container">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <Reveal>
             <p className="eyebrow flex items-center gap-3">
               <span className="font-serif text-sm normal-case tracking-normal text-espresso/50">09</span>
-              <span className="h-px w-8 bg-espresso/30" aria-hidden />
               On Instagram
             </p>
             <h2 id="insta-title" className="mt-5 font-serif text-display-md text-espresso">
@@ -46,7 +45,7 @@ export function InstaGrid() {
           </Reveal>
           {href && (
             <Reveal delay={0.1}>
-              <a href={href} target="_blank" rel="noopener noreferrer" className="link-underline inline-flex items-center gap-2 text-sm uppercase tracking-[0.14em] text-espresso">
+              <a href={href} target="_blank" rel="noopener noreferrer" className="hit-area link-underline inline-flex items-center gap-2 text-sm text-espresso">
                 <InstaIcon className="h-4 w-4" /> Follow along
               </a>
             </Reveal>

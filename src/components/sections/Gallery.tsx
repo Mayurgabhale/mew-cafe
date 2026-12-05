@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useRef } from "react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SmartImage, type Tone } from "@/components/ui/SmartImage";

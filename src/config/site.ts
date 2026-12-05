@@ -87,9 +87,9 @@ export const site: SiteConfig = {
 };
 
 export const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/menu", label: "Menu" },
-  { href: "/story", label: "Our Story" },
-  { href: "/gallery", label: "Gallery" },
-  { href: "/visit", label: "Visit Us" },
+  { href: "/", label: "Home", korean: "홈" },
+  { href: "/menu", label: "Menu", korean: "메뉴" },
+  { href: "/story", label: "Our Story", korean: "이야기" },
+  { href: "/gallery", label: "Gallery", korean: "갤러리" },
+  { href: "/visit", label: "Visit Us", korean: "오시는 길" },
 ] as const;

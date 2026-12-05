@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { MagneticButton } from "@/components/ui/MagneticButton";
@@ -185,7 +185,7 @@ export function LatteArt() {
   };
 
   return (
-    <section id="latte-art" className="relative overflow-hidden py-28 md:py-40" aria-labelledby="latte-title">
+    <section id="latte-art" className="relative overflow-hidden py-20 sm:py-28 md:py-40" aria-labelledby="latte-title">
       <div className="container grid items-center gap-14 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <SectionHeading

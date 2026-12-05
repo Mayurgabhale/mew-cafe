@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import type { MotionValue } from "framer-motion";
+import type { MotionValue } from "motion/react";
 import { Cup, CUP } from "./Cup";
 import { Steam } from "./Steam";
 import { BudVase, EdisonBulb, PlasterWall, PottedPlant, RattanPendant, WoodTable } from "./Interior";

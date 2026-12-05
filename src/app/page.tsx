@@ -1,4 +1,3 @@
-import { Hero } from "@/components/sections/Hero";
 import { Walkthrough } from "@/components/sections/Walkthrough";
 import { Intro } from "@/components/sections/Intro";
 import { SignatureDrinks } from "@/components/sections/SignatureDrinks";
@@ -16,13 +15,9 @@ import { LatteArt } from "@/components/sections/LatteArt";
 export default function HomePage() {
   return (
     <>
-      {/* Phones: light hero. Tablets/desktops: the 3D walk into the café. */}
-      <div className="md:hidden">
-        <Hero allow3D={false} />
-      </div>
-      <div className="hidden md:block">
-        <Walkthrough />
-      </div>
+      {/* The 3D walk into the café — full quality on laptops, a lighter build on phones,
+          and a still photo where 3D isn't a good idea (see useQuality3D). */}
+      <Walkthrough />
       <Intro />
       <Marquee items={["Slow coffee", "Ceremonial matcha", "Warm bulbs & rattan", "Injeolmi everything", "Leave a note", "A little pause"]} />
       <SignatureDrinks />

@@ -1,9 +1,12 @@
 "use client";
 
 import * as THREE from "three";
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { Box, Chair, Dots, Leaves, SmallCup, Table, mats, vine, type LeafT } from "./parts";
-import { menuBoardTexture, neonCupTexture, rand } from "./walkTextures";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
+import { Box, Dots, Leaves, SmallCup, mats, vine, type LeafT } from "./parts";
+import { menuBoardTexture, neonCupTexture, neonSignTexture, rand } from "./walkTextures";
+import { CafeChair, CafeTable, CoffeeBar, CubbyProp, DressTable, PlaceSetting, SoftShadow, WallDisplayShelf, neonWordTexture, rugTexture } from "./Furnishings";
 import { BudVase, EdisonBulb, PottedPlant, RattanPendant } from "../Interior";
 import { Cup } from "../Cup";
 import { Steam } from "../Steam";
@@ -23,19 +26,68 @@ import { Steam } from "../Steam";
     overhead       : dark exposed joists, lots of Edison bulbs, one big rattan
 */
 
+// area lights need their lookup tables registered once (client-only module)
+if (typeof window !== "undefined") RectAreaLightUniformsLib.init();
+
 type V3 = [number, number, number];
 const CEIL = 3.3;
 
-function Shell() {
+/**
+ * Wood floor with soft, blurred reflections of the bulbs, windows and furniture
+ * (desktop). Picks up the scanned plank textures as soon as they stream in.
+ */
+function ReflectiveFloor() {
+  const m = mats();
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump((n) => n + 1);
+    window.addEventListener("mew:textures", on);
+    return () => window.removeEventListener("mew:textures", on);
+  }, []);
+  const f = m.floor;
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, -5.5]} receiveShadow>
+      <planeGeometry args={[9, 11]} />
+      <MeshReflectorMaterial
+        key={f.map?.uuid}
+        map={f.map ?? undefined}
+        normalMap={f.normalMap ?? undefined}
+        normalScale={f.normalScale}
+        roughnessMap={f.roughnessMap ?? undefined}
+        aoMap={f.aoMap ?? undefined}
+        color={f.color}
+        roughness={f.roughnessMap ? 0.9 : 0.6}
+        metalness={0}
+        resolution={384}
+        blur={[420, 140]}
+        mixBlur={1}
+        mixStrength={1.1}
+        mixContrast={1}
+        mirror={0}
+        depthScale={0.7}
+        minDepthThreshold={0.3}
+        maxDepthThreshold={1.3}
+      />
+    </mesh>
+  );
+}
+
+function Shell({ lite = false }: { lite?: boolean }) {
   const m = mats();
   return (
     <group>
       {/* floor + jute rug */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, -5.5]} material={m.floor} receiveShadow>
-        <planeGeometry args={[9, 11]} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0.3, 0.006, -4.6]} material={m.jute} receiveShadow>
-        <planeGeometry args={[2.4, 5.4]} />
+      {lite ? (
+        <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, -5.5]} material={m.floor} receiveShadow>
+          <planeGeometry args={[9, 11]} />
+        </mesh>
+      ) : (
+        <ReflectiveFloor />
+      )}
+      {/* woven jute rug anchoring the central seating group */}
+      <mesh rotation-x={-Math.PI / 2} position={[0.7, 0.007, -5.0]} receiveShadow>
+        <planeGeometry args={[2.7, 2.4]} />
+        <meshStandardMaterial map={rugTexture()} roughness={1} />
       </mesh>
 
       {/* +x wall: brick toward the front, teal panel toward the back */}
@@ -124,13 +176,22 @@ function MemoPillar({ p }: { p: V3 }) {
 function CupShelf({ p, cols = 6, rows = 8 }: { p: V3; cols?: number; rows?: number }) {
   const m = mats();
   const cw = 0.36, ch = 0.3;
-  const cups = useMemo(() => {
+  // a mix of teapots, books, little framed prints, trailing pothos and mugs —
+  // no two neighbouring cubbies hold the same kind of thing
+  const cells = useMemo(() => {
     const r = rand(88);
-    const tones = ["#F3ECE1", "#A5C9C4", "#E8A3A8", "#F6C744", "#5E7F4A", "#FFFFFF", "#D9B98C", "#7FA6C9", "#C27A55"];
-    const out: { p: V3; c: string }[] = [];
+    const out: { p: V3; kind: number; seed: number }[] = [];
+    let last = -1;
     for (let i = 0; i < cols; i++)
-      for (let j = 0; j < rows; j++)
-        if (r() > 0.18) out.push({ p: [-0.02, j * ch + 0.055, -(i * cw + cw / 2)], c: tones[Math.floor(r() * tones.length)] });
+      for (let j = 0; j < rows; j++) {
+        if (r() < 0.1) continue;
+        let kind = Math.floor(r() * 6);
+        if (kind === last) kind = (kind + 1 + Math.floor(r() * 4)) % 6;
+        // trailing plants only from the upper rows so they spill down the front
+        if (kind === 3 && j < 3) kind = 1;
+        last = kind;
+        out.push({ p: [0, j * ch + 0.0125, -(i * cw + cw / 2)], kind, seed: i * 13 + j * 7 + 1 });
+      }
     return out;
   }, [cols, rows]);
   return (
@@ -142,8 +203,10 @@ function CupShelf({ p, cols = 6, rows = 8 }: { p: V3; cols?: number; rows?: numb
         <Box key={`v${i}`} p={[0, (rows * ch) / 2, -i * cw]} s={[0.3, rows * ch, 0.025]} m={m.birch} />
       ))}
       <Box p={[0.15, (rows * ch) / 2, -(cols * cw) / 2]} s={[0.02, rows * ch, cols * cw]} m={m.darkWood} />
-      {cups.map((c, i) => (
-        <SmallCup key={i} p={c.p} c={c.c} s={1.25} />
+      {cells.map((c, i) => (
+        <group key={i} position={c.p}>
+          <CubbyProp kind={c.kind} seed={c.seed} />
+        </group>
       ))}
     </group>
   );
@@ -200,6 +263,24 @@ function BrickNook() {
 }
 
 /** Round wooden side table on a coiled-spring base. */
+/** Big chalk menu board on the back wall, framed in dark wood. */
+function MenuBoard() {
+  const m = mats();
+  const board = useMemo(() => menuBoardTexture(), []);
+  return (
+    <group position={[0, 2.3, -10.97]}>
+      <mesh>
+        <planeGeometry args={[3.4, 1.7]} />
+        <meshStandardMaterial map={board} roughness={0.9} />
+      </mesh>
+      <Box p={[0, 0.89, 0.02]} s={[3.6, 0.08, 0.05]} m={m.darkWood} />
+      <Box p={[0, -0.89, 0.02]} s={[3.6, 0.08, 0.05]} m={m.darkWood} />
+      <Box p={[-1.76, 0, 0.02]} s={[0.08, 1.86, 0.05]} m={m.darkWood} />
+      <Box p={[1.76, 0, 0.02]} s={[0.08, 1.86, 0.05]} m={m.darkWood} />
+    </group>
+  );
+}
+
 function SpringTable({ p }: { p: V3 }) {
   const m = mats();
   return (
@@ -283,116 +364,135 @@ function HighShelf() {
   );
 }
 
-function BackCounter() {
+export function InteriorRoom({ lite = false }: { lite?: boolean }) {
   const m = mats();
-  const board = useMemo(() => menuBoardTexture(), []);
-  return (
-    <group>
-      <Box p={[0, 0.52, -10.35]} s={[4.6, 1.04, 0.56]} m={m.birch} />
-      <Box p={[0, 1.07, -10.35]} s={[4.8, 0.06, 0.68]} m={m.counterTop} />
-      <Box p={[-1.3, 1.32, -10.45]} s={[0.75, 0.44, 0.42]} m={m.metal} />
-      <Box p={[-1.3, 1.56, -10.45]} s={[0.78, 0.04, 0.44]} m={m.blackMetal} />
-      <mesh position={[-0.6, 1.3, -10.45]} material={m.blackMetal} castShadow>
-        <cylinderGeometry args={[0.08, 0.1, 0.4, 16]} />
-      </mesh>
-      <mesh position={[1.2, 1.3, -10.35]}>
-        <boxGeometry args={[1.2, 0.4, 0.5]} />
-        <meshStandardMaterial color="#E8F1F2" transparent opacity={0.25} roughness={0.05} depthWrite={false} />
-      </mesh>
-      {[0.8, 1.05, 1.3, 1.55].map((x, i) => (
-        <mesh key={x} position={[x, 1.16, -10.35]} castShadow>
-          <boxGeometry args={[0.16, 0.05, 0.12]} />
-          <meshStandardMaterial color={i % 2 ? "#C98B4A" : "#E4B36A"} roughness={0.6} />
-        </mesh>
-      ))}
-      <group position={[0, 2.3, -10.97]}>
-        <mesh>
-          <planeGeometry args={[3.4, 1.7]} />
-          <meshStandardMaterial map={board} roughness={0.9} />
-        </mesh>
-        <Box p={[0, 0.89, 0.02]} s={[3.6, 0.08, 0.05]} m={m.darkWood} />
-        <Box p={[0, -0.89, 0.02]} s={[3.6, 0.08, 0.05]} m={m.darkWood} />
-        <Box p={[-1.76, 0, 0.02]} s={[0.08, 1.86, 0.05]} m={m.darkWood} />
-        <Box p={[1.76, 0, 0.02]} s={[0.08, 1.86, 0.05]} m={m.darkWood} />
-      </group>
-    </group>
-  );
-}
+  const emblem = useMemo(() => neonSignTexture(), []);
+  const barNeon = useMemo(() => neonWordTexture("coffee & matcha", "#FFB25E"), []);
 
-export function InteriorRoom() {
-  const m = mats();
+  // pendants over the tables, at varied drops (big dome over the rug group)
+  const pendants: { p: V3; r: number }[] = [
+    { p: [0.7, 2.38, -5.0], r: 0.55 },
+    { p: [-2.35, 2.1, -1.9], r: 0.3 },
+    { p: [-2.35, 2.36, -3.6], r: 0.36 },
+    { p: [-2.35, 2.18, -5.4], r: 0.3 },
+    { p: [-2.35, 2.32, -6.9], r: 0.26 },
+    { p: [0.75, 2.28, -2.9], r: 0.27 },
+    { p: [0.25, 2.18, -7.4], r: 0.3 },
+    { p: [1.95, 2.12, -8.35], r: 0.25 },
+  ];
 
-  // Lots of Edison bulbs at varied drops, densest toward the windows.
+  // Lots of Edison bulbs at varied drops, densest toward the windows — kept clear of the pendants.
   const bulbs = useMemo(() => {
     const r = rand(2024);
     const out: { p: V3; phase: number }[] = [];
-    for (let i = 0; i < 26; i++) {
+    let tries = 0;
+    while (out.length < 26 && tries++ < 400) {
       const z = -0.7 - Math.pow(r(), 1.4) * 8.5;
       const x = -1.6 + r() * 3.8;
-      out.push({ p: [x, 2.2 + r() * 0.6, z], phase: i * 0.7 });
+      const y = 2.2 + r() * 0.6;
+      if (pendants.some((pd) => Math.hypot(pd.p[0] - x, pd.p[2] - z) < pd.r + 0.25)) continue;
+      out.push({ p: [x, y, z], phase: out.length * 0.7 });
     }
     return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const doorIvy = useMemo(() => vine([1.18, 2.7, -0.18], [1.2, 0.05, -0.2], 90, 515, 0.16), []);
+  const longSeats = [2.2, 1.1, 0, -1.1, -2.2];
 
   return (
     <group>
-      <Shell />
+      <Shell lite={lite} />
 
-      {/* daylight pouring in through the front glass + warm room light */}
-      <directionalLight position={[0, 2.2, 6]} intensity={1.1} color="#F4FBFF" />
-      <pointLight position={[0, 2.8, -2.4]} color="#FFC98A" intensity={10} distance={9} decay={2} />
-      <pointLight position={[-1.5, 2.7, -5.5]} color="#FFC98A" intensity={9} distance={9} decay={2} />
-      <pointLight position={[0.5, 2.6, -9.2]} color="#FFD7A0" intensity={8} distance={7} decay={2} />
+      {/* soft daylight through the front glass, then golden bulb light deeper in */}
+      <directionalLight position={[0, 2.2, 6]} intensity={0.85} color="#FFEBD0" />
+      <pointLight position={[0, 2.8, -2.4]} color="#FFB869" intensity={12} distance={9} decay={2} />
+      <pointLight position={[-1.5, 2.7, -5.5]} color="#FFB262" intensity={11} distance={9} decay={2} />
+      <pointLight position={[2.2, 2.6, -6.6]} color="#FFC27A" intensity={6} distance={6} decay={2} />
+      <pointLight position={[0.5, 2.6, -9.2]} color="#FFC47E" intensity={10} distance={7} decay={2} />
+
+      {/* light bounce: warm glow coming back up off the wooden floor onto the ceiling,
+          table undersides and walls, plus the lit back wall spilling forward.
+          Area lights cast no shadow maps, so they cost no extra texture slots. */}
+      <rectAreaLight position={[0, 0.06, -5.5]} rotation-x={Math.PI / 2} width={8.4} height={10.4} color="#D98E4E" intensity={1.25} />
+      <rectAreaLight position={[0, 1.6, -10.9]} rotation-y={Math.PI} width={8.4} height={3} color="#FFC888" intensity={1.1} />
+      <rectAreaLight position={[-4.4, 1.6, -5.5]} rotation-y={-Math.PI / 2} width={10} height={3} color="#F2B27A" intensity={0.55} />
 
       {bulbs.map((b, i) => (
         <EdisonBulb key={i} position={b.p} cord={CEIL - b.p[1]} phase={b.phase} />
       ))}
 
-      {/* big rattan dome (top-centre of the final shot) + three over the long table */}
-      <RattanPendant position={[-0.5, 2.5, -5.2]} radius={0.62} cord={CEIL - 2.5} />
-      {[-1.8, -3.1, -4.4].map((z) => (
-        <RattanPendant key={z} position={[-2.35, 2.25, z]} radius={0.32} cord={CEIL - 2.25} />
+      {/* woven rattan domes at varied heights — each throws a golden pool on its table.
+          Phones keep the glow but only the first four cast light (cheaper shading). */}
+      {pendants.map((pd, i) => (
+        <RattanPendant key={i} position={pd.p} radius={pd.r} cord={CEIL - pd.p[1]} light={!lite || i < 4} />
       ))}
 
-      {/* long table (view-right): green chairs on the aisle side, birch on the wall side */}
-      <Table p={[-2.4, 0, -4.6]} w={0.95} d={5.6} runner={false} />
-      <mesh position={[-2.4, 0.779, -4.6]} rotation-x={-Math.PI / 2} material={m.checkLinen} receiveShadow>
-        <planeGeometry args={[0.5, 5.7]} />
+      {/* ── long communal table (view-right): olive cushions on the aisle, cream by the wall ── */}
+      <CafeTable p={[-2.4, 0, -4.6]} shape="rect" w={0.95} d={5.6} />
+      <mesh position={[-2.4, 0.772, -4.6]} rotation-x={-Math.PI / 2} material={m.checkLinen} receiveShadow>
+        <planeGeometry args={[0.46, 5.5]} />
       </mesh>
-      {[-2.4, -3.5, -4.6, -5.7, -6.8].map((z) => (
-        <group key={z}>
-          <Chair p={[-1.65, 0, z]} rotY={-Math.PI / 2} green />
-          <Chair p={[-3.15, 0, z]} rotY={Math.PI / 2} />
+      {longSeats.map((dz) => (
+        <group key={dz}>
+          <CafeChair p={[-1.68, 0, -4.6 + dz]} rotY={-Math.PI / 2} tone="olive" />
+          <CafeChair p={[-3.12, 0, -4.6 + dz]} rotY={Math.PI / 2} tone="cream" />
         </group>
       ))}
-      <BudVase position={[-2.4, 0.78, -3.0]} />
-      <BudVase position={[-2.4, 0.78, -5.6]} />
-      {[-2.0, -4.0, -6.2].map((z) => (
-        <SmallCup key={z} p={[-2.55, 0.82, z]} c="#B7A6F0" />
-      ))}
+      <DressTable
+        p={[-2.4, 0, -4.6]}
+        top={0.772}
+        length={5.5}
+        runner={false}
+        vases={[1.65, -0.55, -2.4]}
+        seats={[
+          { at: 2.2, side: 1, tone: 0 },
+          { at: 1.1, side: -1, tone: 1, plate: false },
+          { at: 0, side: 1, tone: 2 },
+          { at: -1.1, side: -1, tone: 3 },
+          { at: -1.1, side: 1, tone: 4, plate: false },
+          { at: -2.2, side: -1, tone: 1 },
+        ]}
+      />
 
-      {/* table near the pillar */}
-      <Table p={[0.75, 0, -2.9]} w={0.85} d={1.2} />
-      <Chair p={[0.1, 0, -2.9]} rotY={Math.PI / 2} />
-      <Chair p={[1.4, 0, -2.9]} rotY={-Math.PI / 2} />
-      <BudVase position={[0.75, 0.78, -2.6]} />
+      {/* ── table by the memo pillar ── */}
+      <CafeTable p={[0.75, 0, -2.9]} shape="rect" w={0.85} d={1.15} />
+      <CafeChair p={[0.12, 0, -2.9]} rotY={Math.PI / 2} tone="cream" />
+      <CafeChair p={[1.38, 0, -2.9]} rotY={-Math.PI / 2} tone="olive" />
+      <DressTable p={[0.75, 0, -2.9]} top={0.772} length={1.05} vases={[0.25]} seats={[{ at: -0.1, side: -1, tone: 2 }, { at: -0.15, side: 1, tone: 0, plate: false }]} />
 
-      {/* foreground table with a steaming MEW cup */}
-      <Table p={[0.25, 0, -7.4]} w={0.95} d={1.3} />
-      <Chair p={[-0.42, 0, -7.4]} rotY={Math.PI / 2} />
-      <Chair p={[0.92, 0, -7.4]} rotY={-Math.PI / 2} />
-      <group position={[0.38, 0.78, -7.15]} scale={0.13}>
+      {/* ── central round two-seater on the rug (fills the old empty gap) ── */}
+      <CafeTable p={[0.7, 0, -5.0]} shape="round" r={0.38} />
+      <CafeChair p={[0.02, 0, -5.0]} rotY={Math.PI / 2} tone="olive" />
+      <CafeChair p={[1.38, 0, -5.0]} rotY={-Math.PI / 2} tone="cream" />
+      <BudVase position={[0.7, 0.758, -5.08]} />
+      <PlaceSetting p={[0.48, 0.758, -4.92]} rotY={Math.PI / 2} tone={1} />
+      <PlaceSetting p={[0.92, 0.758, -5.1]} rotY={-Math.PI / 2} tone={3} plate={false} />
+      <SoftShadow p={[0.02, -5.0]} s={[0.75, 0.75]} y={0.016} opacity={0.6} />
+      <SoftShadow p={[1.38, -5.0]} s={[0.75, 0.75]} y={0.016} opacity={0.6} />
+
+      {/* ── foreground table with a steaming MEW cup ── */}
+      <CafeTable p={[0.25, 0, -7.4]} shape="rect" w={0.92} d={1.25} />
+      <CafeChair p={[-0.4, 0, -7.4]} rotY={Math.PI / 2} tone="olive" />
+      <CafeChair p={[0.9, 0, -7.4]} rotY={-Math.PI / 2} tone="cream" />
+      <group position={[0.38, 0.772, -7.15]} scale={0.13}>
         <Cup />
         <Steam position={[0, 0.8, 0]} opacity={0.4} />
       </group>
-      <SmallCup p={[0.05, 0.82, -7.7]} c="#FFFFFF" />
+      <DressTable p={[0.25, 0, -7.4]} top={0.772} length={1.15} vases={[-0.3]} seats={[{ at: -0.05, side: -1, tone: 4 }]} />
+
+      {/* ── extra two-seater near the bar, view-left foreground ── */}
+      <CafeTable p={[1.95, 0, -8.35]} shape="round" r={0.33} />
+      <CafeChair p={[1.33, 0, -8.35]} rotY={Math.PI / 2} tone="cream" />
+      <CafeChair p={[2.57, 0, -8.35]} rotY={-Math.PI / 2} tone="olive" />
+      <BudVase position={[1.95, 0.758, -8.45]} />
+      <PlaceSetting p={[1.76, 0.758, -8.28]} rotY={Math.PI / 2} tone={2} />
+      <PlaceSetting p={[2.14, 0.758, -8.4]} rotY={-Math.PI / 2} tone={0} plate={false} />
 
       <MemoPillar p={[-0.1, 0, -1.6]} />
       <Leaves items={doorIvy} />
 
-      {/* view-left: brick nook, post, lamp, plants, spring table, cup cubbies, teal wall */}
+      {/* view-left: brick nook, post, lamp, plants, spring table, curated cubbies, teal wall */}
       <BrickNook />
       <FloorLamp p={[2.15, 0, -4.7]} />
       <PottedPlant position={[2.85, 0, -4.35]} scale={2.4} />
@@ -400,8 +500,17 @@ export function InteriorRoom() {
       <Box p={[3.35, CEIL / 2, -8.8]} s={[0.3, CEIL, 0.3]} m={m.darkWood} />
       <CupShelf p={[3.4, 0.25, -6.3]} cols={6} rows={8} />
 
-      {/* view-right: neon cup sign + high shelf */}
+      {/* view-right wall: neon cup, glowing MEW CAFÉ emblem, display shelves, high shelf */}
       <NeonCup p={[-4.46, 1.65, -4.0]} />
+      <group position={[-4.45, 1.46, -6.25]} rotation-y={Math.PI / 2}>
+        <mesh>
+          <planeGeometry args={[1.45, 0.45]} />
+          <meshBasicMaterial map={emblem} transparent toneMapped={false} />
+        </mesh>
+        <pointLight position={[0, 0, 0.45]} color="#FF9FC0" intensity={1.6} distance={2.4} decay={2} />
+      </group>
+      <WallDisplayShelf z0={-0.9} z1={-3.25} seed={3} />
+      <WallDisplayShelf z0={-4.85} z1={-7.6} seed={8} />
       <HighShelf />
 
       {/* plants by the windows */}
@@ -409,7 +518,10 @@ export function InteriorRoom() {
       <PottedPlant position={[3.9, 0, -0.8]} scale={2.0} />
       <PottedPlant position={[1.8, 0, -1.0]} scale={1.6} />
 
-      <BackCounter />
+      {/* the coffee bar along the back wall, framed by ivy, fairy lights and bulbs */}
+      <CoffeeBar neon={barNeon} />
+      {/* menu board over the bar (kept from before) */}
+      <MenuBoard />
     </group>
   );
 }

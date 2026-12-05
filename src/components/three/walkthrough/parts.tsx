@@ -26,7 +26,7 @@ function buildMats() {
     beam: new THREE.MeshStandardMaterial({ color: "#6B4A33", map: tex(wood, 2, 0.4), roughness: 0.8 }),
     birch: new THREE.MeshStandardMaterial({ color: "#F0D9B5", map: tex(wood, 0.5, 0.5), roughness: 0.6 }),
     tableTop: new THREE.MeshStandardMaterial({ map: tex(wood, 1, 2), roughness: 0.55 }),
-    floor: new THREE.MeshStandardMaterial({ color: "#B8AA94", map: tex(stoneTexture(), 3, 4), roughness: 0.8 }),
+    floor: new THREE.MeshStandardMaterial({ color: "#A9805C", map: tex(wood, 2, 5), roughness: 0.62 }), // warm planks until the scan loads
     teal: new THREE.MeshStandardMaterial({ color: "#2F6B66", roughness: 0.8 }),
     checkLinen: new THREE.MeshStandardMaterial({ color: "#FFFDF6", map: tex(linenTexture(), 2, 10), roughness: 0.95 }),
     ceiling: new THREE.MeshStandardMaterial({ color: "#5E4030", map: tex(wood, 3, 4), roughness: 0.9 }),
@@ -245,7 +245,7 @@ float wFbm(vec2 p) { float v = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { v += 
 }
 
 /** Instanced flower heads (petal texture, tinted per flower) — tilted up toward the street. */
-export function FlowerHeads({ items }: { items: { p: V3; c: string; s?: number; tilt?: number; spin?: number }[] }) {
+export function FlowerHeads({ items }: { items: { p: V3; c: string; s?: number; tilt?: number; spin?: number; n?: V3 }[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const map = useMemo(() => flowerHeadTexture(), []);
   useLayoutEffect(() => {
@@ -255,7 +255,14 @@ export function FlowerHeads({ items }: { items: { p: V3; c: string; s?: number; 
     const col = new THREE.Color();
     items.forEach((it, i) => {
       o.position.set(...it.p);
-      o.rotation.set(-Math.PI / 2 + (it.tilt ?? 0.7), 0, it.spin ?? 0);
+      if (it.n) {
+        // face outward along the given normal (e.g. around a hydrangea globe)
+        o.rotation.set(0, 0, 0);
+        o.lookAt(it.p[0] + it.n[0], it.p[1] + it.n[1], it.p[2] + it.n[2]);
+        o.rotateZ(it.spin ?? (i * 1.7) % 6.28);
+      } else {
+        o.rotation.set(-Math.PI / 2 + (it.tilt ?? 0.7), 0, it.spin ?? 0);
+      }
       o.scale.setScalar(0.05 * (it.s ?? 1));
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);

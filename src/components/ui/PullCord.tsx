@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useRef, useState } from "react";
 import { useTimeOfDay, type Phase } from "@/components/providers/TimeOfDay";
 
@@ -84,7 +84,7 @@ export function PullCord() {
           <button
             type="button"
             onClick={resetToAuto}
-            className="pointer-events-auto ml-2 font-sans text-[0.6rem] uppercase tracking-[0.14em] text-espresso/50 underline-offset-2 hover:underline"
+            className="pointer-events-auto ml-2 font-sans text-xs text-espresso/50 underline-offset-2 hover:underline"
           >
             follow real time
           </button>
@@ -97,7 +97,7 @@ export function PullCord() {
             initial={{ opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0 }}
-            className="absolute left-7 top-[92px] whitespace-nowrap rounded-full bg-espresso px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ivory"
+            className="absolute left-7 top-[92px] whitespace-nowrap rounded-full bg-espresso px-3 py-1 text-xs font-semibold text-ivory"
           >
             pull for {lightsOn ? "daylight" : "evening lights"}
           </motion.span>

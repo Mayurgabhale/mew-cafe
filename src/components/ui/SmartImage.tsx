@@ -46,7 +46,7 @@ export function PhotoPlaceholder({ label, tone = "latte", className }: { label?:
         style={{ background: `${c}55` }}
       />
       {label && (
-        <span className="absolute bottom-3 left-3 rounded-full bg-ivory/70 px-2.5 py-1 font-sans text-[0.62rem] uppercase tracking-[0.16em] text-espresso/70 backdrop-blur-sm">
+        <span className="absolute bottom-3 left-3 rounded-full bg-ivory/70 px-2.5 py-1 font-sans text-xs text-espresso/70 backdrop-blur-sm">
           Photo · {label}
         </span>
       )}

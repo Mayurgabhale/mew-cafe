@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { MagneticButton, Arrow } from "@/components/ui/MagneticButton";
@@ -77,7 +77,7 @@ export function MemoWall() {
   const notes = [...starter, ...mine];
 
   return (
-    <section id="memo" className="relative scroll-mt-16 overflow-hidden surface-plaster py-28 md:py-40" aria-labelledby="memo-title">
+    <section id="memo" className="relative scroll-mt-16 overflow-hidden surface-plaster py-20 sm:py-28 md:py-40" aria-labelledby="memo-title">
       <Ivy className="absolute -top-2 left-0 w-[46%] max-w-[560px]" />
       <Ivy className="absolute -top-2 right-0 w-[40%] max-w-[480px]" flip />
 

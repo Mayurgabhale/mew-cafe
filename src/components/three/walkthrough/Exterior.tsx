@@ -5,9 +5,10 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Box, FlowerHeads, Leaves, mats, vine, type LeafT } from "./parts";
 import { neonSignTexture, openSignTexture, rand, wisteriaTexture } from "./walkTextures";
-import { PottedPlant, useRealModel } from "../Interior";
+import { useRealModel } from "../Interior";
 import { USE_SCANNED_PLANTS } from "./realism";
 import { StreetBoards } from "./Boards";
+import { BananaPlant, DappleGobo, HydrangeaBush, LeafyTree, SideWalls } from "./Garden";
 
 /*
   The street-side façade of MEW CAFÉ (z = 0 plane, street toward +z).
@@ -17,6 +18,7 @@ import { StreetBoards } from "./Boards";
 */
 
 type V3 = [number, number, number];
+const STREET = -0.54;
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -26,10 +28,18 @@ function Door({ side, progress }: { side: -1 | 1; progress: React.MutableRefObje
   const m = mats();
   const ref = useRef<THREE.Group>(null);
   const openTex = useMemo(() => openSignTexture(), []);
-  useFrame(() => {
-    const open = smooth(0.2, 0.36, progress.current);
+  const ang = useRef(0);
+  const vel = useRef(0);
+  useFrame((_, dt) => {
+    const d = Math.min(dt, 0.05);
+    // the right-hand door leads by a beat, like someone pushing it open
+    const open = smooth(side === 1 ? 0.19 : 0.215, side === 1 ? 0.33 : 0.36, progress.current);
+    const target = open * 1.42;
+    // spring-damper: doors have weight, overshoot a touch and settle
+    vel.current += ((target - ang.current) * 38 - vel.current * 7.5) * d;
+    ang.current += vel.current * d;
     // left door (side -1) swings +Y, right door (side 1) swings -Y — both open inward.
-    if (ref.current) ref.current.rotation.y = -side * open * 1.45;
+    if (ref.current) ref.current.rotation.y = -side * ang.current;
   });
   const W = 1.1, H = 2.7;
   const cx = -side * (W / 2); // panel extends from the hinge toward the centre
@@ -44,11 +54,17 @@ function Door({ side, progress }: { side: -1 | 1; progress: React.MutableRefObje
       <mesh position={[cx, 1.68, -0.006]} material={m.glassPane}>
         <planeGeometry args={[W - 0.2, 1.9]} />
       </mesh>
-      <mesh position={[cx, 1.68, 0]} material={m.glass}>
-        <planeGeometry args={[W - 0.2, 1.9]} />
+      {/* small-pane wooden grid (muntins) */}
+      <Box p={[cx, 1.68, 0.012]} s={[0.03, 1.9, 0.03]} m={m.darkWood} />
+      {[2.05, 2.4].map((y) => (
+        <Box key={y} p={[cx, y, 0.012]} s={[W - 0.2, 0.03, 0.03]} m={m.darkWood} />
+      ))}
+      <Box p={[cx, 1.6, 0.012]} s={[W - 0.2, 0.045, 0.035]} m={m.darkWood} />
+      {/* long brass pull handle */}
+      <mesh position={[-side * (W - 0.16), 1.25, 0.075]} castShadow>
+        <cylinderGeometry args={[0.014, 0.014, 0.7, 12]} />
+        <meshStandardMaterial color="#C9A25A" metalness={0.9} roughness={0.28} />
       </mesh>
-      {/* brass pull handle */}
-      <Box p={[-side * (W - 0.14), 1.15, 0.07]} s={[0.025, 0.5, 0.025]} m={m.metal} />
       {/* OPEN plaque on the right-hand door */}
       {side === 1 && (
         <mesh position={[cx, 1.75, 0.045]}>
@@ -67,10 +83,11 @@ function Window({ x }: { x: number }) {
       <mesh position={[0, 1.8, 0.012]} material={m.glassPane}>
         <planeGeometry args={[3.1, 1.9]} />
       </mesh>
-      <mesh position={[0, 1.8, 0.02]} material={m.glass}>
-        <planeGeometry args={[3.1, 1.9]} />
-      </mesh>
       <Box p={[0, 1.8, 0.05]} s={[0.07, 1.9, 0.08]} m={m.darkWood} />
+      <Box p={[0, 2.32, 0.05]} s={[3.1, 0.05, 0.06]} m={m.darkWood} />
+      {[-1.03, -0.52, 0.52, 1.03].map((dx) => (
+        <Box key={dx} p={[dx, 2.53, 0.05]} s={[0.03, 0.42, 0.04]} m={m.darkWood} />
+      ))}
       <Box p={[0, 0.88, 0.1]} s={[3.2, 0.06, 0.26]} m={m.darkWood} />
     </group>
   );
@@ -211,7 +228,7 @@ function Wisteria() {
     return Array.from({ length: 28 }, (_, i) => ({
       x: -4.4 + i * 0.11 + (r() - 0.5) * 0.06,
       z: 0.24 + (r() - 0.5) * 0.18,
-      len: 0.45 + r() * 0.7,
+      len: 0.6 + r() * 0.85,
       rot: r() * Math.PI,
       phase: r() * 6,
     }));
@@ -324,29 +341,21 @@ export function Exterior({ progress }: { progress: React.MutableRefObject<number
       {/* greenery */}
       <Wisteria />
       <Leaves items={ivy} />
-      <Planter x={-2.85} w={2.8} seed={5} />
-      <Planter x={3.2} w={2.2} seed={8} />
-      <PottedPlant position={[-1.55, 0, 0.75]} scale={1.6} />
-      <PottedPlant position={[1.55, 0, 0.8]} scale={1.3} />
-      <PottedPlant position={[-1.4, -0.54, 1.6]} scale={2.2} />
-      <PottedPlant position={[4.2, 0, 0.75]} scale={1.8} />
+      {/* pink hydrangeas spilling over the sandstone planters */}
+      <HydrangeaBush p={[-3.15, 0, 0.75]} w={2.7} d={0.7} seed={3} />
+      <HydrangeaBush p={[2.75, 0, 0.75]} w={2.2} d={0.7} seed={7} />
+      {/* big banana-leaf plants in terracotta, flanking the doors */}
+      <BananaPlant p={[-1.55, -0.54, 1.25]} height={1.75} seed={2} />
+      <BananaPlant p={[1.55, 0, 0.7]} height={1.25} seed={5} />
+      <BananaPlant p={[4.15, 0, 0.75]} height={1.45} seed={9} />
 
       {/* aesthetic street boards in front of the café */}
       <StreetBoards />
 
-      {/* side wing in old brick with a diamond window */}
-      <group position={[6.9, 0, -0.4]}>
-        <Box p={[0, 1.5, -3]} s={[4.4, 3.0, 6]} m={m.brick} />
-        <Box p={[0, 3.1, -3]} s={[4.8, 0.2, 6.6]} m={m.roof} />
-        <group position={[0, 1.9, 0.02]} rotation-z={Math.PI / 4}>
-          <Box p={[0, 0, 0]} s={[0.9, 0.9, 0.08]} m={m.darkWood} />
-          <mesh position={[0, 0, 0.05]} material={m.glass}>
-            <planeGeometry args={[0.7, 0.7]} />
-          </mesh>
-        </group>
-      </group>
-      {/* left neighbour wall + hedge */}
-      <Box p={[-7.2, 0.8, -1.5]} s={[4.6, 2.6, 3]} m={m.plaster} />
+      {/* surroundings: cream wall (left), brick garden wall (right), street tree, dappled shade */}
+      <SideWalls />
+      <LeafyTree p={[8.6, STREET, -2.4]} />
+      <DappleGobo />
     </group>
   );
 }

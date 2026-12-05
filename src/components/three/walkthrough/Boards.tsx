@@ -103,6 +103,15 @@ function RoundSign({ p, rotY = 0 }: { p: V3; rotY?: number }) {
       <Box p={[0.38, 2.12, 0]} s={[0.76, 0.06, 0.06]} m={m.darkWood} />
       <Box p={[0.1, 1.95, 0]} r={[0, 0, Math.PI / 4]} s={[0.04, 0.36, 0.04]} m={m.darkWood} />
       <Box p={[0, 0.04, 0]} s={[0.42, 0.08, 0.42]} m={m.stone} />
+      {/* diamond frame above the arm */}
+      <group position={[0.42, 2.55, 0]} rotation-z={Math.PI / 4}>
+        {[
+          [0, 0.26, 0.56, 0.05], [0, -0.26, 0.56, 0.05], [0.26, 0, 0.05, 0.56], [-0.26, 0, 0.05, 0.56],
+          [0, 0.13, 0.3, 0.03], [0, -0.13, 0.3, 0.03], [0.13, 0, 0.03, 0.3], [-0.13, 0, 0.03, 0.3],
+        ].map(([x, y, w, h], i) => (
+          <Box key={i} p={[x, y, 0]} s={[w, h, 0.04]} m={m.darkWood} />
+        ))}
+      </group>
       {/* hanging disc */}
       <group ref={swing} position={[0.48, 2.09, 0]}>
         {[-0.18, 0.18].map((x) => (
